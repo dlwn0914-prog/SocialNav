@@ -106,7 +106,7 @@ def main():
     print(f"situation {s} (index into the conflict pool), {len(c)}/{K} safe, {n_ppl[s]} people; "
           f"query {k_a} vs {k_b}; prior picks {k_pri}, learned picks {k_hat}")
 
-    plt.rcParams.update({"font.size": 8.5, "axes.edgecolor": MUTED})
+    plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "STIXGeneral"], "mathtext.fontset": "stix", "pdf.fonttype": 42, "font.size": 8.5, "axes.edgecolor": MUTED})
     fig = plt.figure(figsize=(12, 3.1))
     gs = fig.add_gridspec(1, 5, width_ratios=[1, 1, 1, 1, 1], wspace=0.62)
     axes = [fig.add_subplot(gs[i]) for i in range(5)]
@@ -168,7 +168,7 @@ def main():
     ax.tick_params(axis="x", labelsize=7, colors=MUTED)
     ax.spines[["top", "right"]].set_visible(False)
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, -0.32), fontsize=7, frameon=False, ncol=2, handlelength=1)
-    ax.set_title("(d) Bayesian Bradley-Terry", fontsize=9, color=INK, loc="left")
+    ax.set_title("(d) Bayesian Bradley\u2013Terry", fontsize=9, color=INK, loc="left")
 
     scene(axes[4], "(e) Execute: best under $\\hat\\theta$")
     for k in c:

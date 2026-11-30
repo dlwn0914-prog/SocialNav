@@ -1,0 +1,99 @@
+<title>원고 검토 11/23</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&family=IBM+Plex+Mono&display=swap">
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1c1a;--muted:#6a6862;--rule:#dcd9d1;--panel:#f1efe9;--accent:#2a5fa8;--ok:#1d7a4f;--ok-bg:#e3f3ea;--fix:#2a5fa8;--fix-bg:#e6eefa;--warn:#a5480f;--warn-bg:#fbeadf;--bad:#b3261e;--bad-bg:#fbe7e5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--fg:#e6e4df;--muted:#a09d96;--rule:#3a3a3c;--panel:#222326;--accent:#8db4ee;--ok:#7fd3a6;--ok-bg:#1d3328;--fix:#8db4ee;--fix-bg:#1f2a3b;--warn:#f0a874;--warn-bg:#3a2a1e;--bad:#ff8a80;--bad-bg:#3a2321;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17181a;--fg:#e6e4df;--muted:#a09d96;--rule:#3a3a3c;--panel:#222326;--accent:#8db4ee;--ok:#7fd3a6;--ok-bg:#1d3328;--fix:#8db4ee;--fix-bg:#1f2a3b;--warn:#f0a874;--warn-bg:#3a2a1e;--bad:#ff8a80;--bad-bg:#3a2321;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.7 "IBM Plex Sans KR",system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px;word-break:keep-all}
+main{max-width:56rem;margin:0 auto}
+h1{font-size:1.6rem;line-height:1.3;margin:0 0 6px;text-wrap:balance}
+h2{font-size:1.15rem;margin:2.2em 0 .6em;padding-top:.6em;border-top:1px solid var(--rule)}
+.meta{color:var(--muted);font-size:.85rem;margin-bottom:20px}
+.lead{background:var(--panel);border-left:4px solid var(--accent);padding:14px 18px;border-radius:0 8px 8px 0}
+.urgent{background:var(--bad-bg);border-left:4px solid var(--bad);padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0}
+.urgent b{color:var(--bad)}
+a{color:var(--accent)}
+code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.86em;background:var(--panel);padding:1px 5px;border-radius:4px}
+.tw{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:600;color:var(--muted);font-size:.8rem;letter-spacing:.03em}
+.pill{display:inline-block;font-size:.75rem;font-weight:600;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.ok{color:var(--ok);background:var(--ok-bg)} .fix{color:var(--fix);background:var(--fix-bg)} .warn{color:var(--warn);background:var(--warn-bg)} .bad{color:var(--bad);background:var(--bad-bg)}
+.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+ul{padding-left:1.2em} li{margin:.3em 0}
+.links{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.9rem}
+</style>
+<main>
+<h1>원고 검토: 「논문 쓰는 법」 기준</h1>
+<div class="meta">2026-11-23 밤 · 기준 문서 <code>논문_쓰는_법.pdf</code> (고급현대딥러닝, 102쪽) · 원고 <code>paper/</code> (NeurIPS 2026 양식으로 전환)</div>
+
+<div class="links"><a href="https://claude.ai/artifact/AaZushbDLnkGy9QcpNZUqv">영문 원고 미리보기</a><a href="https://claude.ai/artifact/WNCmxSH6Y9JkJWcLSWTWMB">한국어 번역본</a><a href="https://claude.ai/artifact/8Q8cFsHHSrpFaVo8vV2Dgn">연구 현황 보고서</a></div>
+
+<div class="urgent"><b>제출 마감: 11/25(수) 오전 10:00 (한국 시간)</b>, OpenReview 수업 venue. 제출물은 <b>논문 PDF + GitHub 링크</b> (가이드 3쪽). 밤이 아니라 아침 마감이니 24일 안에 Overleaf 컴파일까지 끝내야 합니다.</div>
+
+<p class="lead">가이드의 항목을 원고에 하나씩 대어 봤습니다. 형식 문제(템플릿, 캡션, 표 인용, 수식 참조, 그림 글꼴, 참고문헌 대문자)는 직접 고쳤습니다. 가이드가 요구한 <b>여러 seed(평균±표준편차)</b>는 실험을 돌려 부록 표로 넣었습니다. 결론은 그대로였습니다. 남은 것은 본인이 판단해야 하는 세 가지입니다: <b>원 논문 재현 표가 필요한지</b>, <b>9쪽 안에 드는지</b>, <b>GitHub 링크를 익명으로 낼지</b>.</p>
+
+<h2>1. 본인 확인이 필요한 것</h2>
+<div class="tw"><table>
+<tr><th style="width:22%">항목</th><th style="width:10%">가이드</th><th style="width:12%">상태</th><th>내용과 제안</th></tr>
+<tr><td>원 논문 재현 표</td><td>39쪽</td><td><span class="pill bad">원고에 없음</span></td><td>가이드는 "이번 프로젝트 논문의 실험"으로 <b>재현(원 논문의 표 번호와 원 논문 값 vs 내 값을 한 표에)</b> · 비판 · 개선 · seed · ablation을 듭니다. 우리 원고는 새 방법 논문이라 재현 표가 없습니다. 프로젝트가 특정 논문(예: Crowd-FM, SocialNav) 재현을 요구한다면 그 표와 차이 원인 단락이 필요합니다. 요구 사항을 확인해 주세요. 필요하면 남아 있는 Crowd-FM 결과로 무엇을 할 수 있는지 바로 보겠습니다.</td></tr>
+<tr><td>분량 (NeurIPS 본문 9쪽)</td><td>64쪽</td><td><span class="pill warn">컴파일 필요</span></td><td>본문은 약 4,900단어이고 그림 3개, 본문 표 4개입니다. 대략 8.5–9.5쪽으로 추정되며, 서버에 LaTeX가 없어 확인하지 못했습니다. 넘치면 먼저 <b>사용자 연구 절차(4.6절, 약 500단어)</b>를 부록으로 옮기는 것을 추천합니다. 결과를 보고하지 않는 절이라 본문에서 빠져도 주장에 영향이 없습니다.</td></tr>
+<tr><td>GitHub 링크</td><td>3쪽</td><td><span class="pill warn">결정 필요</span></td><td>원고는 익명 양식입니다. fork 주소(<code>dlwn0914-prog/SocialNav</code>)는 아이디가 드러납니다. 수업 venue가 익명 심사라면 anonymous.4open.science 같은 익명 미러 링크를 내는 것이 안전합니다. <code>data/</code>(13 GB)와 <code>model/</code>(8.9 GB)는 저장소에 없으므로 README에 받는 방법을 적어야 합니다.</td></tr>
+<tr><td>arXiv 인용</td><td>26쪽</td><td><span class="pill ok">유지</span></td><td>가이드는 검증된(peer-review) 논문을 권합니다. Crowd-FM(arXiv 2026)은 비교 대상 자체라 빼면 안 되고, Benaglia et al.(arXiv)은 관련 연구 한 줄이라 그대로 둬도 됩니다.</td></tr>
+</table></div>
+
+<h2>2. 직접 고친 것</h2>
+<div class="tw"><table>
+<tr><th style="width:22%">항목</th><th style="width:10%">가이드</th><th style="width:12%">상태</th><th>무엇을 바꿨나</th></tr>
+<tr><td>공식 템플릿</td><td>64쪽</td><td><span class="pill fix">수정</span></td><td><code>article + geometry</code> → <code>neurips_2026.sty</code> (공식 2026 양식, 기본 익명). natbib은 양식이 불러오므로 중복 선언을 뺐습니다.</td></tr>
+<tr><td>기여는 하나, 한 문장</td><td>27쪽</td><td><span class="pill fix">수정</span></td><td>서론 Contributions 앞에 핵심 기여 한 문장("A/B 답 몇 개로 군중 속 로봇의 걷는 방식을 개인화하는 방법…")을 두고, 세 항목은 그 구체화로 이어지게 했습니다.</td></tr>
+<tr><td>실험 소절 제목에 질문</td><td>38쪽</td><td><span class="pill fix">수정</span></td><td>"Q1: Query selection" → "Q1: Which questions identify a user's preference fastest?" 등 Q1–Q4를 모두 질문으로 바꿨습니다.</td></tr>
+<tr><td>표의 baseline 인용, (Ours)</td><td>48쪽</td><td><span class="pill fix">수정</span></td><td>AQ(UserAlign), InfoGain(Sadigh), DPO(Rafailov), Crowd-FM 행에 <code>\citep</code>을 붙였습니다. "(ours)"는 "(Ours)"로 바꿨습니다.</td></tr>
+<tr><td>캡션</td><td>41–42쪽</td><td><span class="pill fix">수정</span></td><td>캡션 끝의 "Generated by <code>utils/…py</code>"를 지우고 LaTeX 주석으로 옮겼습니다. 캡션은 명사구("Framework.", "Overview …")로 시작합니다.</td></tr>
+<tr><td>그림 글꼴 통일</td><td>42쪽</td><td><span class="pill fix">수정</span></td><td>그림 1(구조도)을 논문 스타일로 다시 그렸습니다. (a)–(d) 단계 묶음, 얇은 선, Times 글꼴, STIX 수식체를 썼습니다. 그림 2·3도 같은 글꼴로 맞췄고, "Bradley-Terry"는 en dash로 고쳤습니다.</td></tr>
+<tr><td>수식 참조 하나로</td><td>47쪽</td><td><span class="pill fix">수정</span></td><td>"Eq. 5"와 "Eq. (4)"가 섞여 있던 것을 모두 <code>Eq.~\eqref{}</code>(= Eq. (n))로 맞췄습니다. 그림은 "Fig.", 절은 "Sec."로 이미 통일돼 있습니다.</td></tr>
+<tr><td>평가 형용사</td><td>55쪽</td><td><span class="pill fix">수정</span></td><td>"significant"는 모두 통계 의미라 "statistically significant"로 바꿨습니다. novel, clearly, obviously, 축약형은 0개입니다.</td></tr>
+<tr><td>BibTeX 대문자 보호, 형식</td><td>52·75쪽</td><td><span class="pill fix">수정</span></td><td><code>{qEUBO}</code>를 보호하고, NeurIPS booktitle 표기를 통일했습니다. 오늘 넣은 9개는 arXiv·출판사 페이지와 대조했습니다.</td></tr>
+<tr><td>여러 seed, 평균±표준편차</td><td>39쪽</td><td><span class="pill fix">추가 실험</span></td><td>본 실험(seed 0)에 seed 1·2를 더했습니다(새 사용자·상황, GC는 prior 네트워크 seed도 다름). 부록 표 추가. 아래 3절.</td></tr>
+</table></div>
+
+<h2>3. 추가 실험: 반복 실행 3회 (질문 5개 후 regret, 평균 ± 표준편차)</h2>
+<div class="tw"><table>
+<tr><th>방법</th><th class="n">GC dense</th><th class="n">GC sparse</th><th class="n">ETH dense</th><th class="n">ETH sparse</th></tr>
+<tr><td>Random</td><td class="n">0.142 ± 0.011</td><td class="n">0.182 ± 0.005</td><td class="n">0.132 ± 0.007</td><td class="n">0.165 ± 0.004</td></tr>
+<tr><td>AQ</td><td class="n">0.113 ± 0.003</td><td class="n">0.147 ± 0.004</td><td class="n">0.110 ± 0.002</td><td class="n">0.145 ± 0.017</td></tr>
+<tr><td>InfoGain</td><td class="n">0.097 ± 0.001</td><td class="n">0.126 ± 0.008</td><td class="n">0.084 ± 0.007</td><td class="n">0.121 ± 0.011</td></tr>
+<tr><td>DPO</td><td class="n">0.132 ± 0.010</td><td class="n">0.184 ± 0.008</td><td class="n">0.123 ± 0.010</td><td class="n">0.158 ± 0.006</td></tr>
+<tr><td>DPO + EUBO 질문</td><td class="n">0.102 ± 0.006</td><td class="n">0.129 ± 0.012</td><td class="n">0.088 ± 0.001</td><td class="n">0.130 ± 0.014</td></tr>
+<tr><td><b>EUBO (Ours)</b></td><td class="n"><b>0.094 ± 0.002</b></td><td class="n">0.127 ± 0.009</td><td class="n"><b>0.084 ± 0.004</b></td><td class="n"><b>0.120 ± 0.015</b></td></tr>
+</table></div>
+<p>12회 실행(설정 4개 × 3) 중 EUBO의 95% CI가 Random보다 낮은 경우 <b>12/12</b>, DPO보다 <b>12/12</b>, AQ보다 <b>10/12</b>, InfoGain보다 <b>0/12</b>(동률)입니다. 본문 결론("사후분포로 질문을 고르면 낫고, EUBO와 정보 이득은 비슷하다")은 그대로입니다. 결과 <code>results/codebook/seeds/</code>, 표 <code>paper/tables/seeds.tex</code>. VQ-VAE 자체는 데이터셋마다 하나만 학습했으므로 한계 절에 한 단락("One codebook per dataset")을 더했습니다.</p>
+
+<h2>4. 이미 가이드에 맞는 것</h2>
+<div class="tw"><table>
+<tr><th style="width:26%">항목</th><th style="width:10%">가이드</th><th>근거</th></tr>
+<tr><td>설득해야 할 세 가지</td><td>25쪽</td><td>왜 중요한가(사람마다 원하는 주행이 다름) → 기존 방법이 왜 안 되나(고정된 목적함수) → 무엇을 해결했나(질문 5개로 regret 0.45 → 0.09–0.12)</td></tr>
+<tr><td>Abstract에 비교 대상과 수치</td><td>31쪽</td><td>prior 0.45–0.47 → 0.09–0.12, Crowd-FM 0.35 vs 0.11, DPO·정보 이득·견고성 비교</td></tr>
+<tr><td>Introduction 네 질문</td><td>32쪽</td><td>문제, 중요성, 핵심 아이디어("할 수 있는 것"과 "원하는 것"의 분리), 출력(실행 경로)</td></tr>
+<tr><td>Related Work는 흐름 중심</td><td>34–36쪽</td><td>접근 방식별 소제목 4개, 같은 문장 틀 반복 없음, 각 단락 끝에 우리와의 차이</td></tr>
+<tr><td>Method: 수식과 기호 정의</td><td>37·51쪽</td><td>안전 집합, EUBO, 실행 규칙, regret, SR<sub>n</sub>에 번호와 정의가 있고, 새 기호는 앞뒤 문장에서 설명</td></tr>
+<tr><td>Experiments: 연구 질문 먼저</td><td>38쪽</td><td>절 첫 단락에 Q1–Q4. 불리한 결과도 보고: DPO는 평가 설정에서 튜닝했음을 밝힘, 정보 이득 동률, ETH β=10 예외, GC 충돌</td></tr>
+<tr><td>Ablation</td><td>39쪽</td><td>질문 방법(Random/AQ/InfoGain/EUBO), 추정기(BT vs DPO, 같은 질문), 후보 생성기(VQ-VAE vs Crowd-FM), 사용자 모델(12조건). 특징 하나씩 빼기는 없음(필수는 아님)</td></tr>
+<tr><td>숫자 자릿수, 단위</td><td>40·76쪽</td><td>소수 셋째 자리로 통일, <code>0.5\,m</code>, 음수는 <code>$-$</code>, 범위는 en dash, 도달률 차이는 "points"</td></tr>
+<tr><td>표 형식</td><td>47·50쪽</td><td>booktabs, 세로줄 없음, 최고값만 굵게</td></tr>
+<tr><td>인용 명령</td><td>53·75쪽</td><td><code>\citep</code>/<code>\citet</code>만 사용, 맨 <code>\cite</code> 0개, 인용을 문장 주어로 쓰지 않음</td></tr>
+<tr><td>한계·IRB</td><td>—</td><td>파일럿은 "진행 중, 결과 미보고". IRB 면제라고 쓰지 않음</td></tr>
+</table></div>
+
+<h2>5. 제출 전 체크리스트 (11/24)</h2>
+<ul>
+<li>Overleaf: <code>paper/</code> 폴더 전체를 올리고(main <code>main.tex</code>, <code>neurips_2026.sty</code> 포함) pdfLaTeX → BibTeX → pdfLaTeX ×2로 컴파일합니다.</li>
+<li>쪽수: 본문 9쪽 이하인지 확인합니다. 넘으면 4.6절(사용자 연구 절차)을 부록으로 옮깁니다.</li>
+<li>표 2(regret)는 넓어서 <code>\resizebox</code>로 줄어듭니다. 글자가 너무 작으면(가이드 46·47쪽) 20개 질문 괄호값을 부록으로 빼는 방안이 있습니다.</li>
+<li>그림 1–3이 첫 언급 근처에 있고 인쇄 크기에서 라벨이 읽히는지 확인합니다.</li>
+<li>GitHub 링크: 익명 여부를 정하고 README에 데이터 받는 법을 적습니다.</li>
+<li>OpenReview 초록란에는 <code>sections/abstract.tex</code> 내용을 넣습니다(수식 기호만 평문으로).</li>
+</ul>
+</main>

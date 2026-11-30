@@ -11,9 +11,10 @@
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 후보 + 질문 & 합집합 regret & 자체 regret & 합집합 regret & 자체 regret \\
 \midrule
-Crowd-FM + 무작위 질문 & 0.397 \scriptsize{(0.351)} & 0.225 & 0.384 \scriptsize{(0.344)} & 0.256 \\
-Crowd-FM + AQ & 0.368 \scriptsize{(0.336)} & 0.148 & 0.354 \scriptsize{(0.316)} & 0.190 \\
-Crowd-FM + EUBO & 0.354 \scriptsize{(0.330)} & 0.111 & 0.351 \scriptsize{(0.318)} & 0.179 \\
+Crowd-FM~\citep{singha2026crowdfm}, 원래의 학습된 선택기 (질문 없음) & 0.494 & 0.498 & 0.472 & 0.500 \\
+Crowd-FM~\citep{singha2026crowdfm} + 무작위 질문 & 0.397 \scriptsize{(0.351)} & 0.225 & 0.384 \scriptsize{(0.344)} & 0.256 \\
+Crowd-FM~\citep{singha2026crowdfm} + AQ & 0.368 \scriptsize{(0.336)} & 0.148 & 0.354 \scriptsize{(0.316)} & 0.190 \\
+Crowd-FM~\citep{singha2026crowdfm} + EUBO & 0.354 \scriptsize{(0.330)} & 0.111 & 0.351 \scriptsize{(0.318)} & 0.179 \\
 Crowd-FM 오라클 $\theta^*$ & 0.317 & 0 & 0.287 & 0 \\
 \midrule
 VQ-VAE + 무작위 질문 & 0.157 \scriptsize{(0.085)} & 0.116 & 0.205 \scriptsize{(0.127)} & 0.163 \\
@@ -21,6 +22,8 @@ VQ-VAE + AQ & 0.123 \scriptsize{(0.077)} & 0.078 & 0.162 \scriptsize{(0.101)} & 
 VQ-VAE + EUBO (제안) & 0.113 \scriptsize{(0.076)} & 0.066 & 0.154 \scriptsize{(0.108)} & 0.106 \\
 VQ-VAE 오라클 $\theta^*$ & 0.057 & 0 & 0.068 & 0 \\
 \midrule
+VQ-VAE+EUBO $-$ Crowd-FM 원래 선택기 (5 q) & $-$0.382$^\dagger$ \scriptsize{[$-$0.423, $-$0.342]} &  & $-$0.318$^\dagger$ \scriptsize{[$-$0.358, $-$0.278]} &  \\
+Crowd-FM: EUBO $-$ 원래 선택기 (5 q) & $-$0.140$^\dagger$ \scriptsize{[$-$0.149, $-$0.132]} &  & $-$0.121$^\dagger$ \scriptsize{[$-$0.132, $-$0.109]} &  \\
 VQ-VAE+EUBO $-$ Crowd-FM+EUBO (5 q) & $-$0.241$^\dagger$ \scriptsize{[$-$0.286, $-$0.202]} &  & $-$0.197$^\dagger$ \scriptsize{[$-$0.241, $-$0.156]} &  \\
 Crowd-FM: EUBO $-$ 무작위 (5 q) & $-$0.043$^\dagger$ \scriptsize{[$-$0.055, $-$0.033]} &  & $-$0.032$^\dagger$ \scriptsize{[$-$0.045, $-$0.020]} &  \\
 VQ-VAE: EUBO $-$ 무작위 (5 q) & $-$0.044$^\dagger$ \scriptsize{[$-$0.063, $-$0.026]} &  & $-$0.051$^\dagger$ \scriptsize{[$-$0.073, $-$0.029]} &  \\

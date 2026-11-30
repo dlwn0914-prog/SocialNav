@@ -118,7 +118,8 @@ def main():
         ppl = np.c_[np.asarray(s["people"], float).reshape(-1, 2), np.asarray(s["people_vel"], float).reshape(-1, 2)]
         scenes.append(dict(person=src["person"], name=os.path.basename(path), paths={
             "Crowd-FM": interp(cf, t_cf, T), "VQ-VAE": interp(vqp, t_vq, T)}, ppl=ppl,
-            goal=np.asarray(s["goal"], float), speed=speed))
+            goal=np.asarray(s["goal"], float), speed=speed,
+            cf_score=np.asarray(s["scorer_scores"], float), cf_priest=int(s["priest_best_idx"])))
     n_max = max(len(s["ppl"]) for s in scenes)
 
     # safety filter and raw features per generator, on the common grid
@@ -177,6 +178,24 @@ def main():
                         (u.max() - u[pick]) / max(np.ptp(u), 1e-9), agree))
         return np.mean(out, axis=0)
 
+    def evaluate_selector(theta, test, key):
+        """Crowd-FM's own choice, the same for every user: its learned scorer's best
+        candidate ("scorer") or PRIEST's best ("priest"), the best-scored safe one if
+        that candidate fails our safety filter."""
+        out = []
+        for k in test:
+            s = ok[k]
+            safe = np.where(s["safe"]["Crowd-FM"])[0]
+            if key == "scorer":
+                pick = int(np.argmax(s["cf_score"][safe]))
+            else:
+                pick = int(np.where(safe == s["cf_priest"])[0][0]) if s["cf_priest"] in safe else \
+                    int(np.argmax(s["cf_score"][safe]))
+            u = s["X"]["Crowd-FM"] @ theta
+            u_all = np.r_[u, s["X"]["VQ-VAE"] @ theta]
+            out.append(((u_all.max() - u[pick]) / max(np.ptp(u_all), 1e-9), (u.max() - u[pick]) / max(np.ptp(u), 1e-9)))
+        return np.mean(out, axis=0)
+
     METRICS = ["union_regret", "own_regret", "agreement"]
     res, per_user = {}, {}
     for g in GENS:
@@ -217,10 +236,21 @@ def main():
             paired[f"{a} - {b}"] = {str(c): {mm: boot(per_user[a][c][:, i] - per_user[b][c][:, i], rng)
                                              for i, mm in enumerate(METRICS)} for c in checkpoints if c > 0}
 
+    srng2 = np.random.default_rng(args.seed + 7)  # separate stream: earlier numbers unchanged
+    for key in ("scorer", "priest"):
+        r = np.asarray([evaluate_selector(t, te, key) for t, (_, te) in zip(thetas, users)])
+        summary[f"Crowd-FM own selector ({key})"] = {mm: boot(r[:, i], srng2) for i, mm in enumerate(METRICS[:2])}
+        if "VQ-VAE+EUBO" in per_user:
+            paired[f"VQ-VAE+EUBO - Crowd-FM selector ({key})"] = {str(c): {"union_regret": boot(
+                per_user["VQ-VAE+EUBO"][c][:, 0] - r[:, 0], srng2)} for c in checkpoints if c > 0}
+            paired[f"Crowd-FM+EUBO - Crowd-FM selector ({key})"] = {str(c): {"union_regret": boot(
+                per_user["Crowd-FM+EUBO"][c][:, 0] - r[:, 0], srng2), "own_regret": boot(
+                per_user["Crowd-FM+EUBO"][c][:, 1] - r[:, 1], srng2)} for c in checkpoints if c > 0}
+
     print(f"=== {len(ok)} GC scenes, {args.n_users} {args.users} users, test scenes of other people ===")
     print(f"  {'':>22} " + " ".join(f"{m:>22}" for m in METRICS))
     for name, r in summary.items():
-        print(f"  {name:>22} " + " ".join(f"{r[m][0]:6.3f} [{r[m][1]:.3f},{r[m][2]:.3f}]" for m in METRICS))
+        print(f"  {name:>22} " + " ".join(f"{r[m][0]:6.3f} [{r[m][1]:.3f},{r[m][2]:.3f}]" for m in METRICS if m in r))
     for c in checkpoints[1:]:
         for name, cu in curves.items():
             r = cu[str(c)]

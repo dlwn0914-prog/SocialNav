@@ -1,14 +1,19 @@
 % Manuscript skeleton for the 11/25 OpenReview submission.
 % Build: pdflatex main && bibtex main && pdflatex main && pdflatex main (no LaTeX on the lab server; use Overleaf).
 % Every number is traceable to a results file: see README.md. "TODO" marks text still to write or verify.
-\documentclass[10pt]{article}
-\usepackage[margin=1in]{geometry}
-\usepackage{amsmath,amssymb}
+\documentclass{article}
+% Course venue: official NeurIPS 2026 style (anonymous submission by default; [preprint] or [final] shows authors).
+\usepackage{neurips_2026}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
 \usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{nicefrac}
+\usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{multirow}
-\usepackage[numbers]{natbib}
-\usepackage{hyperref}
 \usepackage{xcolor}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 

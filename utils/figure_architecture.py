@@ -49,94 +49,106 @@ def main():
     paths = np.concatenate([np.zeros((len(paths), 1, 2)), paths], 1)
     unsafe = set(np.argsort(paths[:, -1, 1])[-4:]) | {int(np.argmin(paths[:, -1, 0]))}  # illustrative
 
-    plt.rcParams.update({"font.size": 7, "font.family": "DejaVu Sans"})
-    fig, ax = plt.subplots(figsize=(7.2, 2.75))
-    ax.set_xlim(0, 144)
-    ax.set_ylim(0, 55)
+    plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "STIXGeneral", "DejaVu Serif"],
+                         "mathtext.fontset": "stix", "font.size": 8, "pdf.fonttype": 42})
+    fig, ax = plt.subplots(figsize=(7.0, 2.3))
+    ax.set_xlim(0, 182)
+    ax.set_ylim(0, 60)
+    ax.set_aspect("equal")
     ax.axis("off")
-    T, S = 7.0, 5.9  # title / subtitle font sizes
+    LINE, T, S = 0.6, 7.0, 6.0
 
-    def box(x, y, w, h, title, sub=None, fill=FILL, edge=FAINT, bold=True):
-        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=1.6",
-                                    fc=fill, ec=edge, lw=0.8, zorder=1))
-        ax.text(x + w / 2, y + h - 1.8, title, ha="center", va="top", fontsize=T,
-                fontweight="bold" if bold else "normal", color=INK, zorder=3)
+    def group(x, y, w, h, label, color):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=1.2",
+                                    fc=color, ec="none", zorder=0))
+        ax.text(x + 1.4, y + h - 1.2, label, ha="left", va="top", fontsize=S + 0.5, color=INK, zorder=3)
+
+    def box(x, y, w, h, title=None, sub=None, edge=INK):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.8",
+                                    fc="white", ec=edge, lw=LINE, zorder=1))
+        if title:
+            ax.text(x + w / 2, y + h - 1.4, title, ha="center", va="top", fontsize=T, color=INK, zorder=3)
         if sub:
-            ax.text(x + w / 2, y + 1.6, sub, ha="center", va="bottom", fontsize=S, color=MUTED, zorder=3,
-                    linespacing=1.15)
+            ax.text(x + w / 2, y + 1.3, sub, ha="center", va="bottom", fontsize=S, color=INK, zorder=3)
 
-    def arrow(a, b, color=MUTED, rad=0.0):
-        ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=7, color=color, lw=0.9,
-                                     connectionstyle=f"arc3,rad={rad}", shrinkA=0, shrinkB=0, zorder=4))
+    def arrow(a, b, color=INK, lw=LINE + 0.1):
+        ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=6, color=color, lw=lw,
+                                     shrinkA=0, shrinkB=0, zorder=4))
 
-    def fan(cx, cy, scale, ks, colors, lws):
-        for k, c, w in zip(ks, colors, lws):
+    def fan(cx, cy, scale, colors):
+        for k in range(K):
             pts = paths[k]
-            ax.plot(cx - pts[:, 1] * scale, cy + pts[:, 0] * scale, color=c, lw=w, solid_capstyle="round", zorder=3)
-        ax.add_patch(plt.Circle((cx, cy), 0.8, color=INK, zorder=5))
-
-    def header(x, y, text, color=MUTED):
-        ax.text(x, y, text, fontsize=S, color=color, va="top", style="italic")
+            ax.plot(cx - pts[:, 1] * scale, cy + pts[:, 0] * scale, color=colors[k], lw=0.7,
+                    solid_capstyle="round", zorder=3)
+        ax.add_patch(plt.Circle((cx, cy), 0.75, color=INK, zorder=5))
 
     K = len(paths)
-    # offline: data -> codebook
-    header(1, 54.5, "Offline, once")
-    box(1, 30, 24, 20, "Pedestrian data", "Grand Central,\nETH/UCY")
-    for i, off in enumerate(np.linspace(-6, 6, 5)):  # a few stylized tracks
-        yy = np.linspace(37.5, 44.5, 12)
-        ax.plot(13 + off + 1.1 * np.sin(yy * 0.6 + i), yy, color=FAINT, lw=1.0, zorder=2)
-    box(1, 5, 24, 20, "VQ-VAE codebook", "+ prior $p(\\mathrm{code}\\mid s)$")
-    ax.text(13, 15, f"K = {K}\nwalking behaviours", ha="center", va="center", fontsize=S, color=INK, zorder=3)
-    arrow((13, 30), (13, 25))
 
-    # per-situation pipeline
-    header(30, 54.5, "In every situation $s$")
-    box(30, 12, 21, 38, "Candidates", "decode all\n%d codes" % K)
-    fan(40.5, 21, 2.1, range(K), [BLUE] * K, [0.8] * K)
-    box(55, 12, 21, 38, "Safety filter", "$\\mathcal{C}(s)$: clearance\n0.5 m, progress")
-    fan(65.5, 21, 2.1, range(K), [FAINT if k in unsafe else BLUE for k in range(K)],
-        [0.8 if k in unsafe else 0.9 for k in range(K)])
-    box(80, 12, 20, 38, "Style features", "$\\phi(s,k)\\in\\mathbb{R}^5$")
+    # (a) offline
+    group(0, 0, 33, 60, "(a) Offline", "#f2f1ee")
+    box(2, 35, 29, 18, "Pedestrian data", "GC, ETH/UCY")
+    for i, off in enumerate(np.linspace(-7, 7, 6)):
+        yy = np.linspace(40.0, 47.5, 14)
+        ax.plot(16.5 + off + 1.0 * np.sin(yy * 0.7 + i), yy, color=MUTED, lw=0.5, zorder=2)
+    box(2, 2, 29, 28, "VQ-VAE codebook", "+ prior $p(\\mathrm{code}\\mid s)$")
+    shades = plt.get_cmap("Blues")(np.linspace(0.35, 0.85, K))
+    for k in range(K):  # the K codes as a 2 x 8 grid
+        r, c = divmod(k, 8)
+        ax.add_patch(plt.Rectangle((5.0 + c * 3.0, 17.0 + (1 - r) * 3.0), 2.6, 2.6, color=shades[k], lw=0, zorder=3))
+    ax.text(16.5, 14.0, f"$K={K}$ codes", ha="center", va="top", fontsize=S, color=INK, zorder=3)
+    arrow((16.5, 35), (16.5, 30))
+
+    # (b) candidate generation
+    group(35, 0, 74, 60, "(b) Candidates in every situation $s$", "#f2f1ee")
+    box(37, 2, 22, 48, "Decode", f"all {K} codes")
+    fan(48, 12.5, 2.4, {k: BLUE for k in range(K)})
+    box(62, 2, 22, 48, "Safety filter", "$\\mathcal{C}(s)$")
+    fan(73, 12.5, 2.4, {k: (FAINT if k in unsafe else BLUE) for k in range(K)})
+    box(87, 2, 20, 48, "Style features", "$\\phi(s,k)\\in\\mathbb{R}^5$")
     for i, (f, v) in enumerate(zip(["side", "front", "yield", "detour", "human"], [0.5, -0.7, 0.3, -0.4, 0.8])):
-        y = 40 - i * 4.6
-        ax.text(89.5, y, f, ha="right", va="center", fontsize=S, color=MUTED, zorder=3)
-        ax.plot([93, 93], [y - 1.6, y + 1.6], color=FAINT, lw=0.6, zorder=3)
-        ax.add_patch(plt.Rectangle((93, y - 1.1), v * 5.5, 2.2, color=MUTED, lw=0, zorder=3))
-    arrow((25, 15), (30, 22))
-    arrow((51, 31), (55, 31))
-    arrow((76, 31), (80, 31))
+        y = 39 - i * 5.6
+        ax.text(97.0, y, f, ha="right", va="center", fontsize=S, style="italic", color=INK, zorder=3)
+        ax.plot([101.5, 101.5], [y - 2.0, y + 2.0], color=MUTED, lw=0.4, zorder=3)
+        ax.add_patch(plt.Rectangle((101.5, y - 1.3), v * 4.5, 2.6, color=MUTED, lw=0, zorder=3))
+    arrow((31, 14), (37, 22))
+    arrow((59, 26), (62, 26))
+    arrow((84, 26), (87, 26))
 
-    # query phase: EUBO -> user -> posterior (blue); deployment: execute (green)
-    ax.add_patch(FancyBboxPatch((104, 19.5), 40, 35.5, boxstyle="round,pad=0,rounding_size=2",
-                                fc=FILL_Q, ec="none", zorder=0))
-    header(105.5, 54.2, "Query phase: $n\\approx5$ query situations", BLUE)
-    box(106, 35.5, 16, 13, "EUBO", "picks the\npair (A, B)", fill="white", edge=BLUE)
-    box(126, 35.5, 16, 13, "User", "picks one", fill="white", edge=BLUE)
-    for x, lab, c in [(130.6, "A", BLUE), (137.4, "B", ORANGE)]:
-        ax.text(x, 41.2, lab, color=c, fontsize=8, fontweight="bold", ha="center", va="center", zorder=3)
-    ax.text(134, 41.2, "vs", color=MUTED, fontsize=S, ha="center", va="center", zorder=3)
-    arrow((122, 42), (126, 42), color=BLUE)
-    box(106, 21.5, 36, 9.5, "Bayesian Bradley\u2013Terry", "posterior $p(\\theta\\mid\\mathcal{D})$ (Laplace)",
-        fill="white", edge=BLUE)
-    arrow((134, 35.5), (134, 31), color=BLUE)
-    arrow((114, 31), (114, 35.5), color=BLUE)
-    ax.text(113, 33.3, "next query", fontsize=5.4, color=BLUE, ha="right", va="center")
-    ax.text(135, 33.3, "update", fontsize=5.4, color=BLUE, ha="left", va="center")
+    # (c) preference elicitation
+    group(111, 21, 71, 39, "(c) Elicitation: $n\\approx5$ query situations", "#e9f0f9")
+    box(113, 37, 32, 14.5, "EUBO", "$\\mathrm{argmax}_{i,j}\\ \\mathbb{E}\\,[\\max(u_i,u_j)]$", edge=BLUE)
+    box(151, 37, 29, 14.5, "User", None, edge=BLUE)
+    ax.add_patch(plt.Circle((157.0, 44.6), 1.3, color=INK, zorder=3))  # person glyph
+    ax.add_patch(FancyBboxPatch((154.6, 39.0), 4.8, 4.0, boxstyle="round,pad=0,rounding_size=1.6",
+                                fc=INK, ec="none", zorder=3))
+    for x0, col, lab, k in [(166.0, BLUE, "A", 0), (174.5, ORANGE, "B", 1)]:
+        pts = paths[[int(np.argmax(paths[:, -1, 1])), int(np.argmin(paths[:, -1, 1]))][k]]
+        pts = pts - pts[0]
+        ax.plot(x0 - pts[:, 1] * 0.75, 41.5 + pts[:, 0] * 0.75, color=col, lw=1.0, zorder=3)
+        ax.text(x0, 39.8, lab, color=col, fontsize=S, fontweight="bold", ha="center", va="center", zorder=3)
+    arrow((145, 44.2), (151, 44.2), color=BLUE)
+    box(113, 23, 67, 9.5, None, None, edge=BLUE)
+    ax.text(146.5, 27.75, "Bayesian Bradley–Terry posterior $p(\\theta\\mid\\mathcal{D})$",
+            ha="center", va="center", fontsize=T, color=INK, zorder=3)
+    arrow((165, 37), (165, 32.5), color=BLUE)
+    ax.text(166, 34.8, "answer", fontsize=S - 0.5, color=BLUE, ha="left", va="center")
+    arrow((126, 32.5), (126, 37), color=BLUE)
+    ax.text(125, 34.8, "update", fontsize=S - 0.5, color=BLUE, ha="right", va="center")
 
-    ax.add_patch(FancyBboxPatch((104, 0), 40, 17.5, boxstyle="round,pad=0,rounding_size=2",
-                                fc=FILL_D, ec="none", zorder=0))
-    header(105.5, 16.9, "Deployment: new situations", AQUA)
-    box(106, 1.8, 36, 9.6, "Execute best safe path", "$\\mathrm{argmax}_{k\\in\\mathcal{C}(s)}\\,\\hat\\theta^{\\top}\\phi(s,k)$",
-        fill="white", edge=AQUA)
-    arrow((137, 21.5), (137, 11.4), color=AQUA)
-    ax.text(138, 18.6, "$\\hat\\theta$", fontsize=S + 0.5, color=AQUA, ha="left", va="center")
+    # (d) deployment
+    group(111, 0, 71, 19, "(d) Deployment: new situations", "#e8f5ee")
+    box(113, 1.6, 67, 11.5, None, None, edge=AQUA)
+    ax.text(146.5, 7.35, "execute $\\hat k(s)=\\mathrm{argmax}_{k\\in\\mathcal{C}(s)}\\ \\hat\\theta^{\\top}\\phi(s,k)$",
+            ha="center", va="center", fontsize=T, color=INK, zorder=3)
+    arrow((172, 23), (172, 13.1), color=AQUA)
+    ax.text(173, 16.5, "$\\hat\\theta$", fontsize=S, color=INK, ha="left", va="center")
 
-    # features feed both phases
-    arrow((100, 38), (106, 42), color=BLUE)
-    arrow((100, 20), (106, 6.6), color=AQUA)
+    # features feed both
+    arrow((107, 40), (113, 44.2), color=BLUE)
+    arrow((107, 12), (113, 7.35), color=AQUA)
 
     for ext in ("pdf", "png"):
-        fig.savefig(f"{args.out}.{ext}", dpi=240, bbox_inches="tight", pad_inches=0.02)
+        fig.savefig(f"{args.out}.{ext}", dpi=300, bbox_inches="tight", pad_inches=0.01)
     print(f"saved {args.out}.pdf/.png")
 
 

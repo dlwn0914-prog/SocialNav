@@ -27,7 +27,7 @@ def main():
     p.add_argument("--out", default="reports/fig_regret")
     args = p.parse_args()
 
-    plt.rcParams.update({"font.size": 9, "axes.edgecolor": MUTED, "axes.labelcolor": INK,
+    plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "STIXGeneral"], "mathtext.fontset": "stix", "pdf.fonttype": 42, "font.size": 9, "axes.edgecolor": MUTED, "axes.labelcolor": INK,
                          "xtick.color": MUTED, "ytick.color": MUTED})
     fig, axes = plt.subplots(1, 4, figsize=(11, 2.9), sharey=True)
     for ax, (key, title) in zip(axes, PANELS):

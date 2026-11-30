@@ -15,11 +15,11 @@ Random safe candidate & 0.500 & 0.500 & 0.500 & 0.500 \\
 Human prior only & 0.535 & 0.522 & 0.536 & 0.527 \\
 \midrule
 BT + random queries & 0.789 \scriptsize{(0.902)} & 0.760 \scriptsize{(0.874)} & 0.816 \scriptsize{(0.903)} & 0.780 \scriptsize{(0.872)} \\
-BT + active query (AQ) & 0.816 \scriptsize{(0.898)} & 0.793 \scriptsize{(0.876)} & 0.824 \scriptsize{(0.908)} & 0.801 \scriptsize{(0.885)} \\
-BT + information gain & \textbf{0.838} \scriptsize{(0.930)} & \textbf{0.813} \scriptsize{(0.907)} & \textbf{0.848} \scriptsize{(0.933)} & \textbf{0.832} \scriptsize{(0.904)} \\
-DPO + random queries & 0.791 \scriptsize{(0.888)} & 0.764 \scriptsize{(0.858)} & 0.820 \scriptsize{(0.897)} & 0.790 \scriptsize{(0.864)} \\
+BT + active query (AQ)~\citep{padurean2025useralign} & 0.816 \scriptsize{(0.898)} & 0.793 \scriptsize{(0.876)} & 0.824 \scriptsize{(0.908)} & 0.801 \scriptsize{(0.885)} \\
+BT + information gain~\citep{sadigh2017active} & \textbf{0.838} \scriptsize{(0.930)} & \textbf{0.813} \scriptsize{(0.907)} & \textbf{0.848} \scriptsize{(0.933)} & \textbf{0.832} \scriptsize{(0.904)} \\
+DPO~\citep{rafailov2023direct} + random queries & 0.791 \scriptsize{(0.888)} & 0.764 \scriptsize{(0.858)} & 0.820 \scriptsize{(0.897)} & 0.790 \scriptsize{(0.864)} \\
 DPO + EUBO queries & 0.822 \scriptsize{(0.897)} & 0.806 \scriptsize{(0.875)} & 0.840 \scriptsize{(0.912)} & 0.817 \scriptsize{(0.876)} \\
-BT + EUBO (ours) & 0.828 \scriptsize{(0.911)} & 0.809 \scriptsize{(0.892)} & 0.842 \scriptsize{(0.920)} & 0.824 \scriptsize{(0.881)} \\
+BT + EUBO (Ours) & 0.828 \scriptsize{(0.911)} & 0.809 \scriptsize{(0.892)} & 0.842 \scriptsize{(0.920)} & 0.824 \scriptsize{(0.881)} \\
 Oracle $\theta^*$ & 1.000 & 1.000 & 1.000 & 1.000 \\
 \midrule
 EUBO $-$ Random (5 q) & +0.039$^\dagger$ \scriptsize{[+0.020, +0.059]} & +0.049$^\dagger$ \scriptsize{[+0.032, +0.067]} & +0.026$^\dagger$ \scriptsize{[+0.008, +0.046]} & +0.044$^\dagger$ \scriptsize{[+0.027, +0.064]} \\

@@ -44,7 +44,7 @@ $\theta$, i.e.\ with the largest mutual information between answer and $\theta$ 
 the same 512 posterior samples as EUBO. All three use the same Bradley--Terry estimator as EUBO. Choosing a question takes about 0.2\,ms
 with EUBO and 1\,ms with InfoGain for 16 candidates on one CPU core (AMD Ryzen 7 9700X), so neither delays an interactive session.
 
-\subsection{Q1: Query selection}
+\subsection{Q1: Which questions identify a user's preference fastest?}
 Table~\ref{tab:regret} and Fig.~\ref{fig:regret}. The human-data prior alone leaves a simple regret of 0.45--0.47, close to a random
 safe candidate (0.49): the most typical path is not what a given user prefers. Five EUBO queries reduce it to 0.09--0.12 and twenty to
 0.03--0.07. With five queries EUBO has lower regret than random queries in all four settings ($-$0.037 to $-$0.061) and than AQ in three
@@ -53,11 +53,13 @@ InfoGain, which targets $\theta$ rather than the best option, does as well as EU
 +0.001, no CI excludes 0) and slightly better after twenty (+0.005 to +0.016, CI excludes 0 in three of four settings).
 In our setting the gain therefore comes from choosing questions with the posterior; EUBO's simple-regret target gives no measurable
 advantage over learning $\theta$ itself at these budgets.
-Pairwise agreement shows the same ordering (Appendix, Table~\ref{tab:agreement}).
+Pairwise agreement shows the same ordering (Appendix, Table~\ref{tab:agreement}). The ordering also holds over three replicates with
+new users and situations (and, on Grand Central, a second prior-network seed): EUBO's regret is below Random and DPO in all 12 runs, below
+AQ in 10, and tied with InfoGain (Appendix, Table~\ref{tab:seeds}).
 
 \input{tables/regret}
 
-\subsection{Q2: Estimator -- DPO}
+\subsection{Q2: Does the estimator matter? Comparison with DPO}
 \label{sec:dpo}
 DPO~\citep{rafailov2023direct} fits a policy $\pi_\theta(k \mid s) \propto \exp(\theta^\top\phi(s,k))$ to the answered pairs with the
 human prior as the reference policy. Because the \emph{human} feature is the standardized log-prior, the reference lies in the same family
@@ -79,7 +81,7 @@ ETH/UCY with $\beta=10$, where all methods are within 0.013. Noisy answers raise
 on ETH/UCY InfoGain is more robust to them than EUBO (by 0.017--0.032 at $\beta \le 2$ and with random answers). With interactions, every
 method approaches the floor set by the best linear $\theta$ (oracle 0.09--0.22).
 
-\subsection{Q3: Candidate generator}
+\subsection{Q3: Does the candidate generator matter?}
 Table~\ref{tab:generator}. We compare the codebook with the candidates of a flow-matching crowd-navigation planner,
 Crowd-FM~\citep{singha2026crowdfm} (20 samples, refined by PRIEST~\citep{rastgar2024priest}), on the 900 GC scenes for which those candidates exist
 (150 people $\times$ 6 frames; 811 where both generators have $\ge$4 safe candidates). To make the comparison fair, both are evaluated on
@@ -93,13 +95,19 @@ queries the codebook reaches 0.11 (dense) / 0.15 (sparse) against 0.35 / 0.35. T
 (EUBO $-$ random: $-$0.03 to $-$0.05). Restricting to users who dislike detours ($\theta_{\text{detour}}<0$), which removes the users
 who favour wide candidate sets by construction, narrows the gap (0.13 vs 0.20 dense) but does not close it.
 
+The first row is Crowd-FM as published: its learned scoring function, trained to pick the candidate closest to human
+demonstrations, chooses one path per scene, the same for every user. Its own regret is 0.50, the level of a random safe pick
+(0.50), which is what any user-independent choice gives on average when users' preferences are spread symmetrically; it is not a
+weakness of the scorer but the reason to ask the user. Adding five EUBO questions to Crowd-FM's own candidates lowers its union regret
+by 0.14 (dense) / 0.12 (sparse), and swapping its candidates for the codebook lowers it by a further 0.24 / 0.20.
+
 \input{tables/generator}
 
-\subsection{Q4: Closed-loop replay}
+\subsection{Q4: Does following the preference cost reach or safety?}
 Table~\ref{tab:closed_loop}. A held-out pedestrian is replaced by the robot, which re-plans every 0.8\,s from the codebook, executes
 the first step and must reach the pedestrian's final position; everyone else is replayed and does not react. When no candidate is safe
 at cruise speed the robot tries the same paths at half speed and then standing still; the straight final approach is checked the same way.
-Following the preference learned from five queries reduces the step regret from about 0.5 to 0.10--0.14 without a significant change in
+Following the preference learned from five queries reduces the step regret from about 0.5 to 0.10--0.14 without a statistically significant change in
 collision rate; reach drops by 1.7--4.4 points (significant in two of four settings).
 Robot-caused collisions remain above the recorded pedestrian's on GC (0.41--0.45 vs 0.21) for every policy including the oracle;
 on ETH/UCY the safety-checked approach brings them close for the prior and five-query policies (0.25--0.28 vs 0.24). Most remaining GC collisions occur on steps where a

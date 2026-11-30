@@ -26,8 +26,8 @@ import numpy as np
 
 SETTINGS = [("gc_gauss", "GC", "dense"), ("gc_sparse", "GC", "sparse"),
             ("eth_gauss", "ETH/UCY", "dense"), ("eth_sparse", "ETH/UCY", "sparse")]
-METHODS = [("Random", "BT + random queries"), ("ActiveQuery", "BT + active query (AQ)"),
-           ("InfoGain", "BT + information gain"), ("DPO", "DPO + random queries"), ("DPO-EUBO", "DPO + EUBO queries"), ("EUBO", "BT + EUBO (ours)")]
+METHODS = [("Random", "BT + random queries"), ("ActiveQuery", "BT + active query (AQ)~\\citep{padurean2025useralign}"),
+           ("InfoGain", "BT + information gain~\\citep{sadigh2017active}"), ("DPO", "DPO~\\citep{rafailov2023direct} + random queries"), ("DPO-EUBO", "DPO + EUBO queries"), ("EUBO", "BT + EUBO (Ours)")]
 COL = {"agreement": 0, "answer_acc": 1, "regret": 2}
 
 
@@ -79,6 +79,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--dpo-dir", default="results/codebook/infogain")
     p.add_argument("--robust-dir", default="results/codebook/robust")
+    p.add_argument("--seed-dir", default="results/codebook/seeds")
     p.add_argument("--gen-dir", default="results/codebook/generator")
     p.add_argument("--cl-dir", default="results/codebook/closed_loop")
     p.add_argument("--out-dir", default="paper/tables")
@@ -132,10 +133,38 @@ def main():
         "\\begin{tabular}{lccccccc}\n\\toprule\nUsers & Prior & Random & AQ & DPO & InfoGain & EUBO & Oracle $\\theta^*$ \\\\\n\\midrule\n"
         + "\n".join(l for l in lines if l) + "\n\\bottomrule\n\\end{tabular}\n}\n\\end{table}\n")
 
+    # replicates: seed 0 (main runs) + seeds 1, 2 (new users and situations; GC also a second prior-network seed)
+    lines, counts = [], {}
+    SM = [("Random", "Random"), ("ActiveQuery", "AQ"), ("InfoGain", "InfoGain"), ("DPO", "DPO"), ("DPO-EUBO", "DPO + EUBO q."),
+          ("EUBO", "EUBO (Ours)")]
+    runs = {st: [res[st]] + [json.load(open(f"{args.seed_dir}/{st}_seed{k}.json")) for k in (1, 2)] for st, _, _ in SETTINGS}
+    for m, label in SM:
+        cells = []
+        for st, _, _ in SETTINGS:
+            v = np.array([r["curves"][m]["5"]["regret"][0] for r in runs[st]])
+            cells.append(f"{v.mean():.3f} $\\pm$ {v.std(ddof=1):.3f}")
+        lines.append(label + " & " + " & ".join(cells) + " \\\\")
+    for o in ("Random", "ActiveQuery", "InfoGain", "DPO"):
+        counts[o] = sum(r["paired"][f"EUBO - {o}"]["5"]["regret"][2] < 0 for st, _, _ in SETTINGS for r in runs[st])
+    open(f"{args.out_dir}/seeds.tex", "w").write(
+        src(f"{args.dpo_dir}/*.json and {args.seed_dir}/*.json") +
+        "\\begin{table}[h]\n\\centering\n\\caption{Simple regret after 5 queries, mean $\\pm$ standard deviation over three replicates "
+        "(seed 0: Table~\\ref{tab:regret}; seeds 1 and 2 draw new users and query/test situations, and on Grand Central also use a prior "
+        f"network trained with another seed). EUBO's 95\\% CI is below Random in {counts['Random']}/12 runs, below DPO in {counts['DPO']}/12, "
+        f"below AQ in {counts['ActiveQuery']}/12 and below InfoGain in {counts['InfoGain']}/12.}}\n\\label{{tab:seeds}}\n"
+        "\\setlength{\\tabcolsep}{3pt}\n\\resizebox{\\linewidth}{!}{%\n\\begin{tabular}{lcccc}\n\\toprule\n"
+        " & \\multicolumn{2}{c}{Grand Central} & \\multicolumn{2}{c}{ETH/UCY} \\\\\nMethod & dense $\\theta^*$ & sparse $\\theta^*$ & dense $\\theta^*$ & sparse $\\theta^*$ \\\\\n\\midrule\n"
+        + "\n".join(lines) + "\n\\bottomrule\n\\end{tabular}\n}\n\\end{table}\n")
+    print("seed counts", counts)
+
     # candidate generators
     G = {u: json.load(open(f"{args.gen_dir}/gc_{u}.json")) for u in ("gauss", "sparse")}
     rows = []
     for gen in ("Crowd-FM", "VQ-VAE"):
+        if gen == "Crowd-FM":  # the original method: its learned scorer's pick, the same for every user
+            cells = [f"{G[u]['summary']['Crowd-FM own selector (scorer)']['union_regret'][0]:.3f} & "
+                     f"{G[u]['summary']['Crowd-FM own selector (scorer)']['own_regret'][0]:.3f}" for u in ("gauss", "sparse")]
+            rows.append("Crowd-FM~\\citep{singha2026crowdfm}, original learned selector (no queries) & " + " & ".join(cells) + " \\\\")
         for m, label in [("Random", "random queries"), ("ActiveQuery", "AQ"), ("EUBO", "EUBO")]:
             name = f"{gen}+{m}"
             cells = []
@@ -143,12 +172,14 @@ def main():
                 c = G[u]["curves"][name]
                 cells.append(f"{c['5']['union_regret'][0]:.3f} \\scriptsize{{({c['20']['union_regret'][0]:.3f})}} & "
                              f"{c['5']['own_regret'][0]:.3f}")
-            lab = f"{gen} + {label}" + (" (ours)" if name == "VQ-VAE+EUBO" else "")
+            lab = (f"Crowd-FM~\\citep{{singha2026crowdfm}} + {label}" if gen == "Crowd-FM" else f"{gen} + {label}") + (" (Ours)" if name == "VQ-VAE+EUBO" else "")
             rows.append(lab + " & " + " & ".join(cells) + " \\\\")
         cells = [f"{G[u]['summary'][f'{gen} oracle']['union_regret'][0]:.3f} & 0" for u in ("gauss", "sparse")]
         rows.append(f"{gen} oracle $\\theta^*$ & " + " & ".join(cells) + " \\\\")
         rows.append("\\midrule")
-    for a, b, label in [("VQ-VAE+EUBO", "Crowd-FM+EUBO", "VQ-VAE+EUBO $-$ Crowd-FM+EUBO"),
+    for a, b, label in [("VQ-VAE+EUBO", "Crowd-FM selector (scorer)", "VQ-VAE+EUBO $-$ Crowd-FM original selector"),
+                        ("Crowd-FM+EUBO", "Crowd-FM selector (scorer)", "Crowd-FM: EUBO $-$ original selector"),
+                        ("VQ-VAE+EUBO", "Crowd-FM+EUBO", "VQ-VAE+EUBO $-$ Crowd-FM+EUBO"),
                         ("Crowd-FM+EUBO", "Crowd-FM+Random", "Crowd-FM: EUBO $-$ random"),
                         ("VQ-VAE+EUBO", "VQ-VAE+Random", "VQ-VAE: EUBO $-$ random")]:
         cells = [diff_cell(G[u]["paired"][f"{a} - {b}"]["5"]["union_regret"]) + " & " for u in ("gauss", "sparse")]
