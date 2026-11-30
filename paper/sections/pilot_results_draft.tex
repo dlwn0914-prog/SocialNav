@@ -1,0 +1,27 @@
+% Draft of the user-study results (NOT \input yet). Steps once responses are in:
+%   1. responses: page DB (artifact F4mKcyyLz1PBuma7geR987, collection "responses") + JSON files sent from the
+%      public page -> results/codebook/pilot_v3/responses_raw/ (git-excluded; never commit participant data)
+%   2. PYTHONPATH=. .venv/bin/python utils/analyze_pilot.py --answers results/codebook/pilot_v3/responses_raw \
+%        --tex paper/tables/pilot.tex --tex-ko paper_ko/tables/pilot.tex
+%   3. replace the "in progress" text of Sec. \ref{sec:pilot} with the paragraph below, fill <...>, \input{tables/pilot}
+%   4. ethics sentence: only what is confirmed in writing (never "exempt" unless the IRB said so)
+% Exclusions were fixed before any answer was analyzed: < 8 train answers, or a test answer given before the
+% end of the train block. Report every exclusion.
+
+\paragraph{Results.}
+<N> people took part (<population, recruitment>); <k> were excluded (<reason>). Table~\ref{tab:pilot} reports how many of each
+participant's eight held-out test answers each predictor gets right. Participants were self-consistent on <repeat> of the
+repeated questions, which bounds any predictor.
+% --- if personal - shared > 0 with the interval above 0:
+A preference fit on a participant's own ten answers predicts <personal> of their test answers, against <shared> for one fit on
+everyone else's answers and <majority> for the majority answer of the others (difference <d> [<lo>, <hi>], $p=<p>$): people
+differ in how they want the robot to walk, and ten answers are enough to capture part of that.
+% --- if the interval includes 0:
+A preference fit on a participant's own ten answers predicts <personal> of their test answers, not reliably more than one fit on
+everyone else's answers (<shared>; difference <d> [<lo>, <hi>]). With <N> participants and eight test questions each, this pilot
+cannot separate individual from shared preferences (in simulation about 20 participants are needed for a moderate difference); it
+shows that <what holds, e.g. answers are consistent and far from the human prior / screen side>.
+% --- always:
+The human prior (always the more typical path) predicts <prior>. Answers were not driven by screen side (left chosen <left>),
+and the median answer took <ms>\,s. Per feature, participants chose the option that <passes on the left / yields / ...> in <...>
+of the questions that varied it.
