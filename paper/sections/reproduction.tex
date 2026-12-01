@@ -1,15 +1,51 @@
 \section{Reproducing Crowd-FM}
 \label{sec:repro}
-% Sources: repro_crowdfm/ (harness, results/freiburg_35_full.csv, analyze.py); Appendix app:repro.
+% Sources: repro_crowdfm/results/freiburg_35_full.csv + analyze.py (closed loop); utils/crowdfm_hlp_check.py ->
+% results/codebook/generator/crowdfm_hlp.json (offline HLP); paper values from Singha et al., Tables I, II and Fig. 6.
 We started from Crowd-FM~\citep{singha2026crowdfm}, which samples 20 paths with conditional flow matching, refines them with
-PRIEST~\citep{rastgar2024priest} and executes the one its learned scoring function rates closest to human demonstrations, and reproduced
-it with the authors' code and checkpoints. Offline, flow model, scorer and PRIEST ran unchanged on 900 Grand Central scenes (150 held-out
-people $\times$ 6 frames); these candidates and choices are compared in Q3. Its closed-loop Gazebo benchmark (Freiburg, 35 agents) needed
-five fixes before it ran; we completed 4 of 15 planned runs, 2 of which reached the goal (paper: 0.80 over 15 runs), too few to test the
-reported success rate (Appendix~\ref{app:repro}).
+PRIEST~\citep{rastgar2024priest} and executes the one its learned scoring function rates closest to human demonstrations. We reproduced
+it with the authors' code and checkpoints (Appendix~\ref{app:repro}) in two parts and compare with the paper in Table~\ref{tab:repro}.
+\emph{Offline}, the pipeline ran on 900 Grand Central scenes (150 held-out people $\times$ 6 frames), where we know what the pedestrian
+really did; this tests the paper's claim that the scoring function lowers the human-likeness distance HLP (mean distance between the
+executed and the human path), which the paper reports only as a bar chart (Fig.~6). \emph{Closed loop}, we re-ran its Gazebo/pedsim
+benchmark on Freiburg with 35 agents (paper Tables~I and II); we completed 4 of 15 planned runs.
 
-Two properties of the reproduced candidates shape our design. The scorer selects the same path for every user; against our synthetic
-users its regret is 0.50 (Table~\ref{tab:generator}), the value any user-independent choice obtains by construction when preferences are
-spread symmetrically, so it measures the absence of personalization, not the scorer's quality. And the 20 refined samples are close to
-each other (median lateral spread at 3\,s 0.50\,m vs 2.55\,m for our codebook), which bounds what any selector among them can achieve.
-We therefore generate candidates from a codebook of human walking behaviours and select with a preference learned from the user.
+\begin{table}[t]
+\centering
+\caption{Crowd-FM: paper values against our reproduction. Closed loop: means over successful runs, 95\% Wilson interval for the success
+rate; time in wall-clock seconds as in the paper (simulation time in parentheses; Gazebo ran at about 0.75$\times$ real time). Offline:
+HLP over 0.8--2.4\,s on 900 GC scenes, 95\% bootstrap CI over the 150 people.}
+\label{tab:repro}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcc}
+\toprule
+Quantity & Source in~\citep{singha2026crowdfm} & Paper & Ours \\
+\midrule
+Success, Freiburg, 35 agents & Table I & 12/15 = 0.80 & 2/4 = 0.50 \scriptsize{[0.15, 0.85]} \\
+Path length [m] & Table II & 14.12 & 16.09 \\
+Time [s] & Table II & 28.7 & 30.9 (21.5) \\
+Speed [m/s] & Table II & 0.66 & 0.73 \\
+\midrule
+HLP of the scorer's choice $-$ random candidate [m] & Fig.~6 (bar chart, no values) & lower & $-$0.005 \scriptsize{[$-$0.010, $-$0.000]} \\
+HLP of the scorer's choice $-$ PRIEST's best [m] & -- & -- & $-$0.006 \scriptsize{[$-$0.014, +0.002]} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Differences and their causes.} The offline result has the paper's direction but a small size: the scorer's choice is 0.005\,m
+(about 1\%) closer to the human path than a random candidate (0.709 vs 0.715\,m), and not significantly closer than PRIEST's best. In
+the closed loop, success (0.50) is below the paper's 0.80, but the interval includes it; paths are longer and faster.
+\emph{Confirmed causes:} (i) the released flow checkpoint has no weights for the pedestrian encoder and its gate, which the code
+initializes randomly and at 0.5 (\texttt{flow.py}); the loader reports these missing keys in every run, so the candidates are conditioned
+on pedestrians through an untrained encoder; (ii) the released setup needed five fixes before it ran (missing robot plugin, AMCL
+initialization, simulation-clock waits, planner restarts, goal-reached signal; Appendix~\ref{app:repro}); (iii) time is wall-clock and
+our Gazebo ran slower than real time, so the times are not comparable; (iv) four runs cannot distinguish 0.50 from 0.80.
+\emph{Estimated causes, not verified:} the missing pedestrian encoder may weaken both the scorer's human-likeness and collision
+avoidance; both failures were bumper collisions while the nearest pedestrian was 0.43--0.48\,m away, which may be contact with a static
+obstacle or a spurious bumper signal rather than with a pedestrian.
+
+\paragraph{What the reproduction motivates.} The scorer gives every user the same path, so it cannot personalize (its regret against
+our synthetic users, 0.50, measures this absence, not the scorer's quality; Q3), and the 20 refined samples are close to each other
+(median lateral spread 0.50\,m vs 2.55\,m for our codebook), which bounds any selector among them. We therefore generate candidates from
+a codebook of human walking behaviours and select with a preference learned from the user.

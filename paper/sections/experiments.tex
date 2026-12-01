@@ -10,43 +10,35 @@ in closed loop cost reach or safety?
 Test situations are held-out pedestrians with a predicted conflict (someone passes within 1\,m in the next 8\,s at constant velocity)
 and at least four safe candidates: 12{,}159 on GC (destination $\ge$12\,s ahead) and 590 on ETH/UCY ($\ge$8\,s, because ETH/UCY tracks
 are short; Appendix~\ref{app:eth_dest}).
-Table~\ref{tab:data} (Appendix) gives the sizes. Grand Central is annotated every 0.8\,s; ETH/UCY (biwi\_eth, biwi\_hotel, students001,
-students003, crowds\_zara01, crowds\_zara02) every 0.4\,s and is subsampled to 0.8\,s so that both codebooks see the same input.
+Sizes are in Table~\ref{tab:data} (Appendix); ETH/UCY (six sequences) is subsampled from 0.4 to GC's 0.8\,s.
 \paragraph{Users.} Real preferences are unknown, so we use synthetic users: $\theta^\ast \sim \mathcal{N}(0,I)$ normalized
 (\emph{dense}: every style matters) or Dirichlet(0.3) magnitudes with random signs (\emph{sparse}: one or two styles dominate),
 answering with $\beta=5$ (Sec.~\ref{sec:regret}); at this noise level 11--14\% of a user's answers to random pairs of safe candidates
 contradict their own $\theta^\ast$. Per user, 10 query situations and 20 test situations are drawn without overlap;
-200 users per setting; 95\% bootstrap CIs over users (resampling the test pedestrians as well, a two-way bootstrap, widens them
-slightly and changes one conclusion, noted below; Appendix, Table~\ref{tab:review}). Excluding the 10\% of (user, situation) pairs with
-the smallest utility range, where Eq.~\eqref{eq:regret} divides by a small number, or reporting the unnormalized regret leaves every
-five-query EUBO $-$ Random and EUBO $-$ DPO difference of Table~\ref{tab:regret} significant. The $q$-th question of a session is asked in query situation $q \bmod 10$, a fixed
-order shared by all methods (twenty questions visit each query situation twice); a query method only chooses the pair within that
-situation.
+200 users per setting; 95\% bootstrap CIs over users. Resampling test pedestrians as well (two-way bootstrap) changes one conclusion,
+noted below (Appendix, Table~\ref{tab:review}); dropping the 10\% of situations with the smallest utility range or using unnormalized
+regret changes none. The $q$-th question is asked in query situation $q \bmod 10$, the same order for all methods, which only choose the
+pair.
 
 \paragraph{Baselines.} \emph{Random}: uniformly random pairs. \emph{AQ}: a version-space active query that asks the current best
 against its strongest challenger~\citep{padurean2025useralign}. \emph{InfoGain}: the pair whose answer is most informative about
 $\theta$, i.e.\ with the largest mutual information between answer and $\theta$ under the posterior~\citep{biyik2019asking}, estimated from
-the same 512 posterior samples as EUBO. \emph{KG}: a knowledge gradient over situations~\citep{frazier2008knowledge}, which asks
-the pair whose answer most increases the expected utility of the recommended path, $\sum_a P(a)\,\frac{1}{|\mathcal{S}|}\sum_{s'}\max_k
-\mu_a^\top\phi(s',k)$, with $\mu_a$ the posterior mean after answer $a$ (Laplace update) and $s'$ ranging over the user's query
-situations as a stand-in for the unseen test situations. All four use the same Bradley--Terry estimator as EUBO. Choosing a question takes about 0.2\,ms
-with EUBO, 1\,ms with InfoGain and about 80\,ms with KG for 16 candidates on one CPU core (AMD Ryzen 7 9700X), so none delays an
-interactive session.
+the same 512 posterior samples as EUBO. \emph{KG}: a knowledge gradient~\citep{frazier2008knowledge} asking the pair whose answer most increases
+$\sum_a P(a)\,\frac{1}{|\mathcal{S}|}\sum_{s'}\max_k \mu_a^\top\phi(s',k)$, with $\mu_a$ the posterior mean after answer $a$ and $s'$ over the
+user's query situations, standing in for the unseen test ones. All use the Bradley--Terry estimator; a question takes 0.2\,ms (EUBO),
+1\,ms (InfoGain) or 80\,ms (KG) on one CPU core.
 
 \subsection{Q1: Which questions identify a user's preference fastest?}
 Table~\ref{tab:regret} and Fig.~\ref{fig:regret}. The human-data prior alone leaves a simple regret of 0.45--0.47, close to a random
-safe candidate (0.49). This is a consequence of the user model rather than a finding about the prior: when preferences are spread
-symmetrically around zero, as for our dense and sparse users, no user-independent choice does better than chance on average
-(a preference shared by the other users leaves 0.47--0.51; Table~\ref{tab:shared}). Users who share a preference are tested below. Five EUBO queries reduce it to 0.09--0.12 and twenty to
+safe candidate (0.49), as any user-independent choice does by construction when preferences are spread symmetrically (a preference
+shared by the other users leaves 0.47--0.51); users who share a preference are tested below. Five EUBO queries reduce it to 0.09--0.12 and twenty to
 0.03--0.07. With five queries EUBO has lower regret than random queries in all four settings ($-$0.037 to $-$0.061) and than AQ in three
 of four ($-$0.021 to $-$0.026; GC dense $-$0.016, n.s.). The gap closes with more queries (20 queries: Table~\ref{tab:regret}, parentheses).
 InfoGain, which targets $\theta$ rather than the best option, does as well as EUBO after five queries (EUBO $-$ InfoGain $-$0.006 to
 +0.001, no CI excludes 0) and slightly better after twenty (+0.005 to +0.016, CI excludes 0 in three of four settings, two of four with the two-way bootstrap).
 Targeting the choices in other situations directly does not change this picture: KG is within 0.010 of EUBO and of InfoGain after
 five queries in all four settings (no CI excludes 0) and within 0.013 after twenty (Appendix, Table~\ref{tab:review}).
-In our setting the gain therefore comes from choosing questions with the posterior at all; which posterior criterion is used matters
-little at these budgets, and EUBO's simple-regret guarantee, which assumes the path is chosen among the queried options, is not what
-makes it work.
+The gain therefore comes from choosing questions with the posterior at all, not from EUBO's particular criterion.
 Pairwise agreement shows the same ordering (Appendix, Table~\ref{tab:agreement}). The ordering also holds over three replicates with
 new users and situations (and, on Grand Central, a second prior-network seed): EUBO's regret is below Random and DPO in all 12 runs, below
 AQ in 10, and tied with InfoGain (Appendix, Table~\ref{tab:seeds}).

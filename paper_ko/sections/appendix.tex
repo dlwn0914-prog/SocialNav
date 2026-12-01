@@ -44,7 +44,7 @@
 \input{tables/review}
 \input{tables/codebook}
 
-\subsection{Crowd-FM 폐루프 재현}
+\subsection{Crowd-FM 재현: 설정과 수정 사항}
 \label{app:repro}
 % Source: repro_crowdfm/results/freiburg_35_full.csv, repro_crowdfm/analyze.py
 설정: 저자들의 코드와 체크포인트(Smart-Wheelchair-RRC/crowd-fm, 커밋 7313e2d), 컨테이너 안의 ROS Noetic, Gazebo, pedsim, 보행자 35명의
@@ -55,24 +55,9 @@ Freiburg 맵, 전체 설정(점수 함수, PRIEST 정제, 비용 유도). 우리
 초기화되면 플래너가 죽었다(이제 회차마다 재시작). (v) 플래너의 도착 신호가 실행 스크립트가 확인하는 신호와 달라서, 목표에서 기다리던 로봇에
 보행자가 부딪히면 충돌로 집계되었다(이제 두 신호를 모두 확인).
 
-\begin{table}[h]
-\centering
-\caption{Crowd-FM 폐루프, Freiburg, 보행자 35명. 성공한 회차에 대한 평균; 성공률은 95\% Wilson 구간.
-시간: 실제 시간(논문과 같음)과 시뮬레이션 시간; Gazebo는 실시간의 약 0.75배로 돌았다.}
-\label{tab:repro}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lccccc}
-\toprule
- & 회차 & 성공 & 경로 길이 [m] & 시간 [s] & 속력 [m/s] \\
-\midrule
-Crowd-FM 논문 & 15 & 0.80 & 14.12 & 28.7 & 0.66 \\
-우리의 재현 & 4 & 0.50 \scriptsize{[0.15, 0.85]} & 16.09 & 30.9 (시뮬레이션 21.5) & 0.73 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-두 실패는 모두 출발 후 약 7\,m 지점의 범퍼 충돌이었고, 그때 가장 가까운 보행자는 0.43--0.48\,m 떨어져 있어 성공한 스모크 테스트 회차(0.31\,m)보다
-멀었다. 범퍼가 보행자에 닿았는지, 정적 장애물에 닿았는지, 오작동했는지는 확인하지 못했다. 나머지 11회와 Cumberland 및 비용 함수 설정은 시뮬레이션
+결과는 Table~\ref{tab:repro}에 있다. 두 실패는 모두 출발 후 약 7\,m 지점의 범퍼 충돌이었고, 그때 가장 가까운 보행자는 0.43--0.48\,m 떨어져 있어 성공한 스모크 테스트 회차(0.31\,m)보다
+멀었다. 범퍼가 보행자에 닿았는지, 정적 장애물에 닿았는지, 오작동했는지는 확인하지 못했다. flow 체크포인트에는 \texttt{observation\_embedding.agent\_encoder.*}와 \texttt{gate\_param} 키가 없으며, 로더가
+오프라인 실행과 모든 폐루프 실행에서 이를 보고한다. 나머지 11회와 Cumberland 및 비용 함수 설정은 시뮬레이션
 환경을 더 쓸 수 없게 되어 완료하지 못했다.
 이후의 재현을 위해 비교 가능성에 영향을 주는 벤치마크의 세 가지 성질을 적어 둔다. 시간을 실제 시간(초)으로 재므로 시뮬레이터 속도에 의존하고,
 충돌은 로봇의 범퍼로만 세며, 회차에 제한 시간이 없다.

@@ -44,7 +44,7 @@ Safe candidates per situation (median) & 10 of 16 & 7 of 16 \\
 \input{tables/review}
 \input{tables/codebook}
 
-\subsection{Crowd-FM closed-loop reproduction}
+\subsection{Crowd-FM reproduction: setup and fixes}
 \label{app:repro}
 % Source: repro_crowdfm/results/freiburg_35_full.csv, repro_crowdfm/analyze.py
 Setup: the authors' code and checkpoints (Smart-Wheelchair-RRC/crowd-fm at commit 7313e2d), ROS Noetic, Gazebo and pedsim in a container,
@@ -56,25 +56,10 @@ simulation time never returned once Gazebo stopped (now wall-clock waits); (iv) 
 between runs (now restarted per run); (v) the planner's goal-reached signal was not the one the harness checked, so a robot waiting at its
 goal and hit by a pedestrian counted as a collision (both signals are now checked).
 
-\begin{table}[h]
-\centering
-\caption{Crowd-FM closed loop, Freiburg, 35 agents. Means over successful runs; 95\% Wilson interval for the success rate.
-Time: wall-clock (as in the paper) and simulation time; Gazebo ran at about 0.75$\times$ real time.}
-\label{tab:repro}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lccccc}
-\toprule
- & runs & success & path length [m] & time [s] & speed [m/s] \\
-\midrule
-Crowd-FM paper & 15 & 0.80 & 14.12 & 28.7 & 0.66 \\
-Our reproduction & 4 & 0.50 \scriptsize{[0.15, 0.85]} & 16.09 & 30.9 (sim.\ 21.5) & 0.73 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Both failures were bumper collisions about 7\,m into the run, while the nearest pedestrian was 0.43--0.48\,m away, farther than in a
-successful smoke-test run (0.31\,m); we could not determine whether the bumper touched a pedestrian, a static obstacle, or fired
-spuriously. The remaining 11 runs, and the Cumberland and cost-function configurations, could not be completed because the simulation
+Results are in Table~\ref{tab:repro}. Both failures were bumper collisions about 7\,m into the run, while the nearest pedestrian was
+0.43--0.48\,m away, farther than in a successful smoke-test run (0.31\,m); we did not determine whether the bumper touched a pedestrian, a
+static obstacle, or fired spuriously. The flow checkpoint lacks the keys \texttt{observation\_embedding.agent\_encoder.*} and
+\texttt{gate\_param}, reported by the loader in the offline runs and in every closed-loop run. The remaining 11 runs, and the Cumberland and cost-function configurations, could not be completed because the simulation
 environment became unavailable.
 For future reproductions we note three properties of the benchmark that affect comparability: time is measured in wall-clock seconds, so
 it depends on the simulator's speed; collisions are counted from the robot's bumper only; and runs have no timeout.

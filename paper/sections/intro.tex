@@ -44,16 +44,15 @@ flow-matching planner Crowd-FM~\citep{singha2026crowdfm}, which we reproduce, co
 and leave 0.35 regret after five queries against 0.11. In a closed-loop replay, following the learned preference keeps the user's step
 regret at 0.10--0.14 with no detectable change in collision rate and a 2--4 point lower reach.
 
-\paragraph{Contributions.}
+\paragraph{Contribution.}
+Our contribution is a way to personalize how a crowd-navigation robot walks from a handful of A/B answers, with three components:
 \begin{itemize}
-  \item A walking-behaviour codebook learned from pedestrian trajectories (a VQ-VAE; k-means does as well, a hand-made lattice covers
-        real paths worse) that turns a situation into a few diverse, human-like candidates for a safety filter (Sec.~\ref{sec:candidates}).
-  \item A Bayesian Bradley--Terry preference over five interpretable style features, with questions chosen from the posterior
-        (Sec.~\ref{sec:preference}), evaluated by simple regret on held-out situations (Sec.~\ref{sec:regret}).
-  \item Experiments on Grand Central and ETH/UCY comparing query rules, users outside the model and users who share a preference, a
-        DPO estimator, codebooks, a flow-matching candidate generator and closed-loop execution (Sec.~\ref{sec:experiments}).
-  \item A reproduction of Crowd-FM~\citep{singha2026crowdfm} with the authors' code, whose candidates motivate our design, and a
-        reproducibility package for its closed-loop benchmark: five fixes and a restartable harness, released with our
-        code\footnote{Code, results and the reproduction harness: repository link given with the submission.}
-        (Sec.~\ref{sec:repro}, Appendix~\ref{app:repro}).
+  \item a walking-behaviour codebook learned from pedestrian trajectories (a VQ-VAE; k-means does as well) that turns a situation into a
+        few diverse, human-like candidates for a safety filter (Sec.~\ref{sec:candidates});
+  \item a Bayesian Bradley--Terry preference over five interpretable style features, with questions chosen from the posterior
+        (Sec.~\ref{sec:preference});
+  \item an evaluation by simple regret on situations the user was never asked about (Sec.~\ref{sec:regret}), with experiments on Grand
+        Central and ETH/UCY (Sec.~\ref{sec:experiments}).
 \end{itemize}
+The work starts from a reproduction of Crowd-FM with the authors' code (Sec.~\ref{sec:repro}); its harness and fixes are released with
+our code.\footnote{Code, results and the reproduction harness: repository link given with the submission.}

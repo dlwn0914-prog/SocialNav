@@ -1,198 +1,76 @@
-> **Course project (fork).** This fork adds *Learning Individual Walking-Style Preferences for Crowd Navigation from a Few
-> Pairwise Queries*: code, results and manuscript are described in [PROJECT.md](PROJECT.md). The rest of this README is the
-> upstream SocialNav README.
+# Learning Individual Walking-Style Preferences for Crowd Navigation from a Few Pairwise Queries
 
-# [CVPR 2026] SocialNav: Training Human-Inspired Foundation Model for Socially-Aware Embodied Navigation
+Course project: reproduction of an existing method, its critique, an improvement, and experiments.
 
-<div align="center" style="margin: 1rem 0 1.1rem;">
+- **Reproduced method:** Crowd-FM (Singha et al., arXiv:2602.06698). Reproduction code, fixes and results:
+  [`repro_crowdfm/`](repro_crowdfm/) (closed-loop benchmark) and `utils/crowdfm_hlp_check.py` (offline check); paper Sec. 3.
+- **Our method:** a codebook of human walking behaviours supplies safe candidate paths, and a Bayesian Bradley–Terry preference
+  learned from a few A/B questions chooses among them.
+- **Manuscript:** `paper/` (English, NeurIPS 2026 template, main file `main.tex`) and `paper_ko/` (Korean translation).
+- **Regenerate the paper's tables and figure** from the committed results:
 
-<p align="center" style="margin: 0; font-size: clamp(1.2rem, 2.6vw, 1.65rem); font-weight: 700; letter-spacing: 0.06em; line-height: 1.35; color: #006BB6; font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
-  <strong>🎉🎉CVPR 2026 Oral🎉🎉</strong>
-</p>
+      PYTHONPATH=. python utils/make_paper_tables.py --out-dir paper/tables
+      PYTHONPATH=. python utils/make_review_tables.py --out-dir paper/tables --lang en
+      PYTHONPATH=. python utils/plot_regret_curves.py --out paper/figures/fig_regret
 
-</div>
+## Where things are
 
----
+| Paper part | Code | Results |
+|---|---|---|
+| Sec. 3 Reproducing Crowd-FM | `repro_crowdfm/` (see its README), `utils/crowdfm_hlp_check.py` (offline HLP) | `repro_crowdfm/results/`, `results/codebook/generator/crowdfm_hlp.json` |
+| Codebook (VQ-VAE) and data prior | `utils/train_traj_vqvae.py`, `utils/train_code_prior.py`, `src/preference/traj_vqvae.py` | `results/codebook/*.pt`, `goalfix/`, `dest8/` |
+| Preference learning, EUBO / InfoGain / KG queries | `src/preference/bayesian_query.py`, `src/preference/active_query.py`, `src/preference/dpo.py` | |
+| Q1/Q2 simple regret, DPO, users outside the model | `utils/style_preference_benchmark.py` | `results/codebook/{infogain,robust,seeds}/` |
+| Users who share a preference, KG, codebook ablation, two-way bootstrap | `utils/style_preference_benchmark.py --shared --dump`, `utils/fixed_codebook.py`, `utils/review_analysis.py`, `utils/make_review_tables.py` | `results/codebook/review/` |
+| Q3 Crowd-FM vs codebook candidates | `utils/generator_comparison.py`, `repro_crowdfm/extract_real_candidates.py` | `results/codebook/generator/` |
+| Q4 closed-loop replay | `utils/closed_loop_2d.py` | `results/codebook/closed_loop/` |
+| Tables and figures | `utils/make_paper_tables.py`, `utils/make_review_tables.py`, `utils/plot_regret_curves.py`, `utils/figure_*.py` | `paper/tables/`, `paper/figures/` |
 
-This is the official repository for **SocialNav**, a foundational model for socially-aware embodied navigation with a hierarchical *brain–action* architecture. SocialNav unifies high-level social norm understanding with low-level, socially compliant trajectory generation.
+## Environment
 
-> 📢 **Note:** This repository contains the **model implementation**, the **training
-> entrypoints** and the **CityWalker benchmark evaluation script**. Pre-trained
-> SAFE-GRPO checkpoints are on ModelScope and Hugging Face; the upgraded SocNav
-> benchmark lives in [ABot-Navigation](https://github.com/amap-cvlab/ABot-Navigation).
+Python 3.13 with `requirements.txt` plus `torch`, `numpy`, `scikit-learn`, `cvxpy` (CPU is enough for everything except
+`repro_crowdfm/`, which needs the Crowd-FM ROS Noetic container with a GPU). Run scripts from the repository root with
+`PYTHONPATH=.`.
 
----
+## Data
 
-## 🌐 Project Page
+Not included (licenses of the original datasets). Download Grand Central (OpenTraj annotations) and ETH/UCY, then build
+the trajectory datasets:
 
-For an overview of the project, figures, and teaser video, please visit the project page:
+    PYTHONPATH=. python utils/build_gc_traj_dataset.py --out /path/to/grandcentral/traj_codebook.npz
+    PYTHONPATH=. python utils/build_ethucy_traj_dataset.py --out /path/to/ethucy/traj_codebook.npz
 
-👉 **Project Page:** https://amap-eai.github.io/SocialNav/
+## Reproducing the main results
 
----
+The trained codebooks and priors used in the paper are committed (`results/codebook/vq16.pt`,
+`results/codebook/ethucy_vq16.pt`, `results/codebook/goalfix/gc_dest_s1.pt`, `results/codebook/dest8/eth_dest8_s1.pt`).
+To retrain:
 
-## 🔍 Overview
+    PYTHONPATH=. python utils/train_traj_vqvae.py --codes 16 --out results/codebook/vq16.pt
+    PYTHONPATH=. python utils/train_code_prior.py --ckpt results/codebook/vq16.pt --goal dest --min-dest-t 12 \
+        --people-input summary --seed 1 --out results/codebook/goalfix/gc_dest_s1.json
 
-**SocialNav** is designed to address socially-aware navigation in real-world environments by:
+Q1/Q2 (one run per dataset x user type; `--users sparse` for sparse users, ETH/UCY with
+`--prior results/codebook/dest8/eth_dest8_s1.pt`), about 5 minutes each on CPU:
 
-- Combining a **VLM-based Brain** for high-level semantic and social reasoning
-- With a **flow-based Action Expert** for low-level trajectory generation
-- Training on the large-scale **SocNav Dataset** (7M samples) and evaluating on the **SocNav Benchmark**
+    PYTHONPATH=. python utils/style_preference_benchmark.py --prior results/codebook/goalfix/gc_dest_s1.pt --users gauss \
+        --methods Random,ActiveQuery,EUBO,InfoGain,DPO,DPO-EUBO --dpo-beta 0.3 --dpo-steps 1000 \
+        --out results/codebook/infogain/gc_gauss.json
 
-Key components include:
+Adding `--shared --dump results/codebook/review/main_gc_gauss.npz` reproduces the same numbers and also the shared-preference
+baselines; `--users shifted --user-shift 1` gives users who share a preference; `--methods Random,EUBO,InfoGain,KG` the
+knowledge-gradient comparison. Then:
 
-- **SocNav Dataset**
-  - **Expert Trajectories Pyramid (ETP)**
-  - **Cognitive Activation Dataset (CAD)**
+    PYTHONPATH=. python utils/make_paper_tables.py --out-dir paper/tables
+    PYTHONPATH=. python utils/make_review_tables.py --out-dir paper/tables --lang en
+    PYTHONPATH=. python utils/plot_regret_curves.py --out paper/figures/fig_regret
 
-- **SocNav Benchmark**
-  - High-fidelity evaluation built on Isaac Sim + 3DGS
-  - 9 large-scale social scenes (parks, streets, offices, campus)
-  - Metrics for both navigation performance and social compliance
+Q3 needs the Crowd-FM candidates (`repro_crowdfm/extract_real_candidates.py`, 900 scenes, not included: 74 MB);
+Q4 (closed loop; ETH/UCY: `--dataset eth --episode-splits 1,2 --starts-per-person 3`; `--users sparse` for sparse users):
 
----
-
-## 🤗 Models
-
-SAFE-GRPO checkpoints:
-
-| Backbone | ModelScope | Hugging Face |
-|----------|------------|--------------|
-| **Qwen2-VL** | [SocialNav-Qwen2-VL-SAFE-GRPO](https://www.modelscope.cn/models/zjugyn/SocialNav-Qwen2-VL-SAFE-GRPO) | [SocialNav-Qwen2-VL-SAFE-GRPO](https://huggingface.co/zjuSekineko/SocialNav-Qwen2-VL-SAFE-GRPO) |
-| **Qwen2.5-VL** | [SocialNav-Qwen2.5-VL-SAFE-GRPO](https://www.modelscope.cn/models/zjugyn/SocialNav-Qwen2.5-VL-SAFE-GRPO) | [SocialNav-Qwen2.5-VL-SAFE-GRPO](https://huggingface.co/zjuSekineko/SocialNav-Qwen2.5-VL-SAFE-GRPO) |
-
-These two checkpoints are the supported path for reproducing the reported results.
-The Qwen3-VL model code is kept in the repository for reference only.
-
----
-
-## 📂 Dataset & Benchmark
-
-- **SocNav training dataset:** due to data privacy considerations, we have no plans to
-  release it. We appreciate your understanding.
-- **SocNav benchmark:** comprehensively upgraded and released separately in
-  [ABot-Navigation](https://github.com/amap-cvlab/ABot-Navigation).
+    PYTHONPATH=. python utils/closed_loop_2d.py --episodes 300 --ladder 1,0.5,0 --safe-terminal \
+        --out results/codebook/closed_loop/gc_gauss_safe_c0.5.json
 
 ---
 
-## 📦 Installation
-
-### Requirements
-
-- **OS**: Linux (recommended) or macOS; GPU inference requires **NVIDIA CUDA**
-- **Python**: 3.10 / 3.11 (match `requirements.txt`)
-- **CUDA**: Version compatible with your PyTorch wheels (e.g. cu12)
-
-### 1. Clone
-
-```bash
-git clone https://github.com/AMAP-EAI/SocialNav.git
-cd SocialNav
-```
-
-### 2. Virtual environment (optional)
-
-```bash
-python -m venv .venv
-source .venv/bin/activate 
-```
-
-### 3. PyTorch
-
-Install from [pytorch.org](https://pytorch.org/get-started/locally/) for your CUDA version, e.g.:
-
-```bash
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
-```
-
-### 4. Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-This already covers the flow-matching stack (`torchcfm`, `diffusers`) and, via its
-first line, the editable install of the local `transformers/` tree described below.
-
-### 5. Local Transformers (required)
-
-This repo ships a patched **Flow Matching** tree under `transformers/`. The SocialNav
-action expert is wired into **Qwen2-VL** and **Qwen2.5-VL** (the two released
-backbones); a Qwen3-VL implementation is also present for reference. If you did not
-install `requirements.txt`, install it explicitly:
-
-```bash
-pip install -e "./transformers[dev]"   # or: pip install -e ./transformers
-```
-
-### 6. `PYTHONPATH`
-
-`modeling_qwen3_vl.py` imports `src.train.sde_with_logprob` at module level, and
-`src/train/monkey_patch_forward.py` imports the Qwen3-VL module, so the repo root has
-to be importable even when only Qwen2-VL / Qwen2.5-VL are used. Run from the repo
-root or set:
-
-```bash
-export PYTHONPATH="/path/to/SocialNav:${PYTHONPATH}"
-```
-
-For the same reason `diffusers` is a hard requirement, not an optional one. The
-Qwen2-VL / Qwen2.5-VL files themselves import the SAFE-GRPO schedules lazily and only
-need them when `grpo_mode=True`.
-
-### 7. Flash Attention (optional)
-
-Install `flash-attn-2` per the Qwen2-VL / Qwen2.5-VL docs if you need lower memory; otherwise PyTorch **SDPA** is fine.
-
----
-
-## 📊 Evaluation
-
-**Script:** `utils/citywalker.py` — works with either released backbone
-(**Qwen2-VL** / **Qwen2.5-VL**). The architecture is detected from the checkpoint's
-`config.json` and the `<input_pos*>` token ids are resolved from the checkpoint's
-tokenizer, so no code edits are needed to switch backbones.
-
-**Primary metric:** **`mean_angle`** in `metrics_citywalker_<model_type>.csv`. Per sample, the script takes the **maximum** over five steps of the angle (degrees) between predicted and GT waypoint vectors; `mean_angle` in the CSV is the **mean** of that value over included samples (by row: categories, `overall`, and `mean`). Implementation: `compute_sample_metrics` and the `mean_angle` lists in `main`.
-
-**Input** (jsonl, one record per line):
-
-| Field | Description |
-|-------|-------------|
-| `images` | List of local image paths |
-| `messages[0].content` | User text, containing the `<input_pos1>`..`<input_pos5>` and `<input_target>` placeholders |
-| `messages[1].gt_waypoints` | `(5, 2)` |
-| `messages[1].input_waypoints` | `(6, 2)` — 5 history positions plus the goal |
-| `messages[1].step_scale` | `float` |
-| `messages[1].arrive` | `[0]` or `[1]` |
-| `messages[1].categories` | Aligned with `TEST_CATEGORIES` in the script |
-
-**Run:**
-
-```bash
-cd /path/to/SocialNav
-export PYTHONPATH="$(pwd):${PYTHONPATH}"
-CUDA_VISIBLE_DEVICES=0 python utils/citywalker.py \
-    --model-path /path/to/SocialNav-Qwen2-VL-SAFE-GRPO \
-    --data-path  /path/to/citywalker_test.jsonl \
-    --device cuda:0 \
-    --flow-steps 5
-```
-
-**Outputs:** `pred_citywalker_<model_type>.jsonl` and `metrics_citywalker_<model_type>.csv`,
-written to `--output-dir` (default `<model-path>/infer_result_citywalker/`).
-
----
-
-## 📝 Citation
-
-If you find this project useful in your research, please consider citing (to appear at **CVPR 2026**):
-
-```bibtex
-@article{chen2025socialnav,
-      title={SocialNav: Training Human-Inspired Foundation Model for Socially-Aware Embodied Navigation},
-      author={Ziyi Chen and Yingnan Guo and Zedong Chu and Minghua Luo and Yanfen Shen and Mingchao Sun and Junjun Hu and Shichao Xie and Kuan Yang and Pei Shi and Zhining Gu and Lu Liu and Honglin Han and Xiaolong Wu and Mu Xu and Yu Zhang},
-      journal={arXiv preprint arXiv:2511.21135},
-      year={2025}
-}
-```
+This repository is a fork of [SocialNav](https://github.com/AMAP-EAI/SocialNav); the upstream README is in [README_SocialNav.md](README_SocialNav.md). The project adds the files listed above and does not change the upstream model code.

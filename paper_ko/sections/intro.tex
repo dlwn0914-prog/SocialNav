@@ -42,14 +42,12 @@ regret을 남긴다. 폐루프 리플레이에서 학습된 선호를 따르면 
 2--4 포인트 낮아진다.
 
 \paragraph{기여.}
+우리의 기여는 소수의 A/B 답변으로 군중 내비게이션 로봇의 보행 방식을 개인화하는 방법이며, 세 가지 구성요소로 이루어진다.
 \begin{itemize}
-  \item 보행자 궤적으로부터 학습한 보행 행동 코드북(VQ-VAE; k-means도 그만큼 좋고, 손으로 만든 격자는 실제 경로를 덜 포괄한다). 이는 한 상황을
-        안전 필터가 검사할 수 있는 다양하고 인간다운 소수의 후보로 바꾼다(Sec.~\ref{sec:candidates}).
-  \item 다섯 가지 해석 가능한 스타일 특징에 대한 베이지안 Bradley--Terry 선호와 사후분포로부터의 질문 선택(Sec.~\ref{sec:preference}),
-        그리고 학습에 쓰지 않은 상황에서의 단순 regret 평가(Sec.~\ref{sec:regret}).
-  \item 질문 규칙, 모델 밖의 사용자와 선호를 공유하는 사용자, DPO 추정기, 코드북, flow-matching 후보 생성기, 폐루프 실행을 비교하는
-        Grand Central 및 ETH/UCY 실험(Sec.~\ref{sec:experiments}).
-  \item 저자들의 코드로 수행한 Crowd-FM~\citep{singha2026crowdfm}의 재현(그 후보가 우리의 설계를 이끌었다)과, 폐루프 벤치마크를 위한
-        재현 패키지: 다섯 가지 수정과 재개 가능한 실행 스크립트를 코드와 함께 공개한다\footnote{코드, 결과, 재현 스크립트: 저장소 링크는 제출 시 함께 제공한다.}
-        (Sec.~\ref{sec:repro}, Appendix~\ref{app:repro}).
+  \item 보행자 궤적으로부터 학습한 보행 행동 코드북(VQ-VAE; k-means도 그만큼 좋다). 한 상황을 안전 필터가 검사할 수 있는 다양하고
+        인간다운 소수의 후보로 바꾼다(Sec.~\ref{sec:candidates}).
+  \item 다섯 가지 해석 가능한 스타일 특징에 대한 베이지안 Bradley--Terry 선호와 사후분포로부터의 질문 선택(Sec.~\ref{sec:preference}).
+  \item 사용자에게 묻지 않은 상황에서의 단순 regret 평가(Sec.~\ref{sec:regret})와 Grand Central 및 ETH/UCY 실험(Sec.~\ref{sec:experiments}).
 \end{itemize}
+이 연구는 저자들의 코드로 수행한 Crowd-FM의 재현에서 출발하며(Sec.~\ref{sec:repro}), 그 실행 스크립트와 수정 사항을 코드와 함께
+공개한다.\footnote{코드, 결과, 재현 스크립트: 저장소 링크는 제출 시 함께 제공한다.}

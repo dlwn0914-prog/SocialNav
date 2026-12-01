@@ -1,18 +1,14 @@
 % Abstract, revised 12/1 after the review: three messages (few questions beat any user-independent choice; the posterior, not the criterion, matters; the candidate set bounds the regret).
 \begin{abstract}
-People differ in how they want a robot to move through a crowd: some prefer it to yield early, others to keep pace;
-some want it to pass behind them, others in front. Existing crowd-navigation policies optimize a fixed notion of social
-compliance and cannot adapt to such individual preferences. We present a framework that identifies a user's walking-style
-preference from a handful of pairwise (A/B) queries and uses it to select the robot's path at test time. A codebook learned from
-human pedestrian trajectories (a VQ-VAE; k-means works equally well) generates style-diverse, human-like candidate paths.
-Unsafe candidates are filtered out, and each remaining candidate is described by interpretable style features: passing side,
-passing in front or behind, yielding, detour width, and human-likeness. A Bayesian Bradley--Terry model over these features is
-updated after each answer, and queries are chosen by the expected utility of the best option (EUBO). On held-out situations from Grand Central and ETH/UCY with simulated users, five queries reduce the normalized simple regret from
-0.45--0.47 (human-data prior, which no user-independent choice beats when preferences differ in sign) to 0.09--0.12; when users share a
-common preference, five queries still improve on a preference learned from other users. Choosing questions with the posterior matters
-more than which criterion or estimator is used: EUBO, information gain and a knowledge gradient perform alike and all beat random
-questions, and a DPO estimator does as well once given the same questions. The candidate set bounds what any preference can achieve:
-candidates from a flow-matching crowd-navigation planner leave 0.35 regret after five queries against 0.11 for the codebook.
-In a closed-loop replay, following the learned preference keeps the user's step regret low with no detectable change in collision rate
-and a 2--4 point lower reach.
+People differ in how they want a robot to move through a crowd: some prefer it to yield early, others to keep pace; some want it to pass
+behind them, others in front. We identify a user's walking-style preference from a handful of pairwise (A/B) queries and use it to select
+the robot's path in new situations. A codebook learned from pedestrian trajectories (a VQ-VAE; k-means works equally well) generates
+style-diverse, human-like candidate paths; unsafe ones are filtered out, and a Bayesian Bradley--Terry model over five interpretable style
+features, queried by the expected utility of the best option (EUBO), selects among the rest. On held-out situations from Grand Central and
+ETH/UCY with simulated users, five queries reduce the normalized simple regret from 0.45--0.47 (human-data prior, which no
+user-independent choice beats when preferences differ in sign) to 0.09--0.12, and still improve on a preference learned from other users
+when users share one. Choosing questions with the posterior matters more than the criterion or the estimator: EUBO, information gain and
+a knowledge gradient perform alike, and DPO does as well given the same questions. The candidate set bounds what any preference can
+achieve: candidates of the flow-matching planner Crowd-FM, which we reproduce, leave 0.35 regret after five queries against 0.11. In a
+closed-loop replay, following the learned preference keeps step regret low with no detectable change in collision rate and a 2--4 point lower reach.
 \end{abstract}
