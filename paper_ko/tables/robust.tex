@@ -4,7 +4,8 @@
 \caption{추정기가 기술하지 못하는 사용자에 대한 5번 질문 후의 단순 regret (밀집 $\theta^*$, 각 200명; 주 실험은 $\beta=5$와 선형 효용을 사용). $\beta$: 답변 노이즈 (낮을수록 노이즈가 큼); 무작위 답변: 각 답변이 확률 0.2로 동전 던지기가 됨; 비선형: 가중치 $w$의 쌍별 특징 상호작용을 참 효용에 더하므로 오라클 $\theta^*$도 더 이상 0에 도달하지 못함. $^\dagger$: 사용자에 대한 EUBO의 95\% CI가 무작위, AQ, DPO보다 낮음.}
 \label{tab:robust}
 \setlength{\tabcolsep}{3pt}
-\resizebox{\linewidth}{!}{%
+\small
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
 사용자 & 사전분포 & 무작위 & AQ & DPO & InfoGain & EUBO & 오라클 $\theta^*$ \\

@@ -4,9 +4,10 @@ body = re.search(r"<body>(.*)</body>", h, re.S).group(1)
 # keep pandoc title block (title, author, abstract)
 # paragraph headings: no x.0.0.n numbers
 body = re.sub(r'<span class="header-section-number">\d+(?:\.\d+){3}</span>\s*', "", body)
-# appendix = section 7 -> A
-body = re.sub(r'(header-section-number">)7(\.\d+)?<', lambda m: m.group(1) + "A" + (m.group(2) or "") + "<", body)
-body = re.sub(r'(data-reference="app:[^"]*">)7\.', r"\1A.", body)
+# appendix = the last top-level section (pandoc ignores \appendix) -> A
+app = re.findall(r'<h1 data-number="(\d+)"', body)[-1]
+body = re.sub(r'(header-section-number">)' + app + r'(\.\d+)?<', lambda m: m.group(1) + "A" + (m.group(2) or "") + "<", body)
+body = re.sub(r'(data-reference="app:[^"]*">)' + app + r'\.', r"\1A.", body)
 # equation numbers (equation envs in order)
 eqs = ["eq:safe", None, "eq:exec", "eq:regret", "eq:sr"]
 n = iter(range(1, 99))

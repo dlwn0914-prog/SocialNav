@@ -3,47 +3,33 @@
 
 \paragraph{Crowd navigation.}
 Robot navigation among people has been surveyed from the human-aware~\citep{kruse2013human} and the social-navigation
-perspective~\citep{mavrogiannis2023core}. Model-based methods treat pedestrians as particles under attractive and repulsive
-forces~\citep{helbing1995social} or as agents that share the responsibility for avoiding each other~\citep{vandenberg2011reciprocal},
-and interaction-aware planners predict the crowd and the robot jointly to avoid the freezing-robot problem~\citep{trautman2010unfreezing}.
-Learning-based methods train collision-avoidance policies with deep reinforcement learning~\citep{chen2017decentralized}, add social norms
-such as passing on one side to the reward~\citep{chen2017socially}, model crowd--robot interaction with attention~\citep{chen2019crowd},
-or recover a navigation cost from human demonstrations with inverse reinforcement learning~\citep{kretzschmar2016socially}.
-Pedestrian trajectory prediction~\citep{alahi2016social,gupta2018social} and generative planners based on diffusion~\citep{janner2022planning}
-or flow matching~\citep{lipman2023flow} provide multimodal samples of plausible motion; Crowd-FM~\citep{singha2026crowdfm}, the crowd-navigation planner we compare
-against as a candidate generator, draws such samples with conditional flow matching, refines them with a projection-based
-optimizer~\citep{rastgar2024priest} and selects one with a score learned from human demonstrations.
-All of these encode one notion of social compliance, fixed by hand-tuned costs, a designed reward or the average of the training data;
-a different user's preference requires retuning or retraining. We keep the generative part, a codebook learned from pedestrian data,
-but leave the choice among its safe candidates to a preference identified from the individual user.
+perspective~\citep{mavrogiannis2023core}. Model-based methods treat pedestrians as particles under social forces~\citep{helbing1995social}
+or as agents sharing the responsibility for avoidance~\citep{vandenberg2011reciprocal}, and interaction-aware planners predict crowd and
+robot jointly~\citep{trautman2010unfreezing}. Learning-based methods train policies with deep reinforcement learning~\citep{chen2017decentralized},
+add social norms to the reward~\citep{chen2017socially}, model crowd--robot interaction with attention~\citep{chen2019crowd}, or recover a
+cost from demonstrations~\citep{kretzschmar2016socially}. Trajectory prediction~\citep{alahi2016social,gupta2018social} and generative
+planners based on diffusion~\citep{janner2022planning} or flow matching~\citep{lipman2023flow} sample plausible motion; Crowd-FM~\citep{singha2026crowdfm}
+draws such samples, refines them with PRIEST~\citep{rastgar2024priest} and selects one with a score learned from demonstrations. All of
+these encode one notion of social compliance; we keep a generative candidate set but leave the choice among safe candidates to the user.
 
 \paragraph{Learning from pairwise preferences.}
-Pairwise comparisons are commonly modelled with the Bradley--Terry model~\citep{bradley1952rank}. Preference-based reward learning
-was scaled up with deep networks by \citet{christiano2017deep} and became the basis of RLHF for language models~\citep{ouyang2022training}.
-Direct Preference Optimization~\citep{rafailov2023direct} removes the separate reward model and fits the policy to the preference pairs
-directly, with a KL anchor to a reference policy; we use it as an estimator baseline.
-These methods learn from large pooled datasets of comparisons and fine-tune a high-capacity policy. Our setting is the opposite:
-a single user provides a handful of answers, and the learned preference only has to rank a small set of safe candidates in each new
-situation, which makes a low-dimensional Bayesian model and the choice of questions the deciding factors.
+Pairwise comparisons are commonly modelled with the Bradley--Terry model~\citep{bradley1952rank}. Preference-based reward learning was
+scaled up by \citet{christiano2017deep} and became the basis of RLHF~\citep{ouyang2022training}; Direct Preference
+Optimization~\citep{rafailov2023direct} fits the policy to the pairs directly with a KL anchor to a reference policy, and serves as our
+estimator baseline. These methods learn from large pooled datasets; here a single user gives a handful of answers, which makes a
+low-dimensional Bayesian model and the choice of questions the deciding factors.
 
 \paragraph{Active preference queries in robotics.}
-\citet{sadigh2017active} select trajectory comparisons that remove the most volume of the hypothesis space of a linear reward,
-\citet{biyik2019asking} maximize the mutual information between the answer and the reward, which also yields questions that are easier
-to answer, and \citet{wilde2020active} ask the pair with the largest regret between reward hypotheses.
-EUBO~\citep{astudillo2023qeubo} asks the pair maximizing the expected utility of the better option and is one-step Bayes-optimal for
-simple regret when the recommendation is made among the options that can be queried. In our setting the questions are asked in one set
-of situations and the path is chosen in others, so this guarantee does not carry over; we use EUBO as a cheap posterior-based rule and
-compare it with information gain and with a knowledge-gradient rule~\citep{frazier2008knowledge} that scores a question by how much its
-answer improves the choices in other situations.
-Few-shot preference learning~\citep{hejna2022fewshot} pre-trains on other users or tasks so that a new user needs fewer queries; we test
-the analogous use of a preference shared across users as the prior of each new user.
-UserAlign~\citep{padurean2025useralign} personalizes a generative model at inference time from a few pairwise queries, treating
-the choice of a response from a fixed pool as best-arm identification in a logistic bandit; we use its query rule as the AQ baseline.
+\citet{sadigh2017active} select trajectory comparisons that remove the most volume of the reward hypothesis space, \citet{biyik2019asking}
+maximize the mutual information between answer and reward, and \citet{wilde2020active} ask the pair with the largest regret between
+reward hypotheses. EUBO~\citep{astudillo2023qeubo} is one-step Bayes-optimal for simple regret when the recommendation is made among the
+queryable options; since we ask in some situations and choose in others, we use it as a cheap posterior-based rule and compare it with
+information gain and a knowledge gradient~\citep{frazier2008knowledge}. Few-shot preference learning~\citep{hejna2022fewshot} pre-trains
+on other users so that a new user needs fewer queries, which we test as a shared prior. UserAlign~\citep{padurean2025useralign}
+personalizes a generative model from a few pairwise queries as best-arm identification in a logistic bandit; its query rule is our AQ baseline.
 
 \paragraph{Discrete behaviour representations.}
-Planners have long searched over a fixed set of motion primitives~\citep{pivtoraiko2009lattice}. In motion prediction, anchor trajectories
-\citep{chai2019multipath} and trajectory sets~\citep{phanminh2020covernet} turn forecasting into classification over a discrete set of
-futures, MotionLM~\citep{seff2023motionlm} models motion as sequences of discrete tokens, and VQ-VAEs~\citep{vandenoord2017neural} have
-been used to learn a codebook for pedestrian trajectory forecasting~\citep{benaglia2024lowrank}. These works use the discrete set to predict
-what an agent will do; we use a codebook learned from pedestrians as the set of walking styles among which a user chooses how the robot
-should move.
+Planners have long searched over fixed motion primitives~\citep{pivtoraiko2009lattice}, and motion prediction uses anchor
+trajectories~\citep{chai2019multipath}, trajectory sets~\citep{phanminh2020covernet}, discrete motion tokens~\citep{seff2023motionlm} and
+VQ-VAE codebooks of pedestrian trajectories~\citep{benaglia2024lowrank} to predict what an agent will do. We use a codebook learned from
+pedestrians instead as the set of walking styles among which a user chooses how the robot should move.

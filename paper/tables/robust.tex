@@ -4,7 +4,8 @@
 \caption{Simple regret after 5 queries for users the estimator does not describe (dense $\theta^*$, 200 users each; the main experiments use $\beta=5$ and linear utilities). $\beta$: answer noise (lower is noisier); random answers: each answer is a coin flip with probability 0.2; nonlinear: pairwise feature interactions with weight $w$ added to the true utility, so the oracle $\theta^*$ no longer reaches 0. $^\dagger$: EUBO's 95\% CI over users is below Random, AQ and DPO.}
 \label{tab:robust}
 \setlength{\tabcolsep}{3pt}
-\resizebox{\linewidth}{!}{%
+\small
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
 Users & Prior & Random & AQ & DPO & InfoGain & EUBO & Oracle $\theta^*$ \\

@@ -9,4 +9,4 @@ cd "$R/${PAPER:-paper}"
 python3 "$D/flatten.py" . > "$D/flat.tex"
 "${PANDOC:-pandoc}" "$D/flat.tex" --resource-path=. --citeproc --bibliography=refs.bib \
   --mathml --number-sections -t html5 --embed-resources -s -o "$D/body.html"
-cd "$D" && python3 post.py "${OUT:-index.html}" "$(git -C "$R" rev-parse --short HEAD)" "${TPL:-page.tpl}" && rm flat.tex body.html
+cd "$D" && python3 post.py "${OUT:-index.html}" "$(git -C "$R" describe --always --dirty)" "${TPL:-page.tpl}" && rm flat.tex body.html

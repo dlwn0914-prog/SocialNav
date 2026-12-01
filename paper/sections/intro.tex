@@ -4,7 +4,7 @@
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/fig_architecture.pdf}
-  \caption{Framework. Offline, a VQ-VAE learns a codebook of $K=16$ walking behaviours and a prior network from pedestrian
+  \caption{Framework. Offline, a VQ-VAE (or k-means; Sec.~\ref{sec:experiments}) learns a codebook of $K=16$ walking behaviours and a prior network from pedestrian
   trajectories. In every situation the codebook is decoded into candidate paths, unsafe ones are removed, and each safe candidate is
   described by five style features. In a few query situations EUBO picks a pair of safe candidates, the user answers which they prefer,
   and a Bayesian Bradley--Terry posterior over the preference is updated. In new situations, without further questions, the robot
@@ -13,57 +13,47 @@
   \label{fig:architecture}
 \end{figure*}
 
-Robots increasingly share sidewalks, stations and shopping streets with people, and how such a robot moves through a crowd matters to
-the person it serves -- the user who sends a delivery robot, rides in a wheelchair or walks alongside a guide robot. ``Socially compliant''
-navigation, however, is not a single behaviour. Facing an oncoming pedestrian, one user wants the robot to slow down and let them pass,
-another wants it to keep pace; one prefers it to pass behind people, another in front; one tolerates a wide detour around a group, another
-wants the shortest safe path. People themselves differ in how close they pass others and how readily they give way
-\citep{hall1966hidden}, so a single notion of good crowd behaviour leaves many users
-dissatisfied.
+Robots increasingly share sidewalks and stations with people, and how such a robot moves through a crowd matters to the person it
+serves -- the user who sends a delivery robot, rides in a wheelchair or walks alongside a guide robot. ``Socially compliant'' navigation,
+however, is not a single behaviour: facing an oncoming pedestrian, one user wants the robot to slow down, another to keep pace; one prefers
+it to pass behind people, another in front; one tolerates a wide detour, another wants the shortest safe path. People themselves differ in
+how close they pass others and how readily they give way~\citep{hall1966hidden}.
 
-Crowd-navigation methods nonetheless optimize one fixed objective. Model-based planners encode hand-tuned social costs, reinforcement-learning
-policies maximize a designed reward, and imitation or generative planners reproduce the average pedestrian of their training data
-\citep{helbing1995social,vandenberg2011reciprocal,chen2019crowd,kretzschmar2016socially,mavrogiannis2023core}. Adapting any of them to an individual requires retuning or
-retraining. Preference-based learning offers a direct route: instead of specifying a reward, the user compares two behaviours and the robot
-infers what they want~\citep{christiano2017deep,sadigh2017active}. In robotics, however, each comparison costs the user time and attention,
-so a preference must be identified from a handful of answers, and the trajectories being compared must be meaningful to a person: safe,
-plausible, and different in ways the user cares about.
+Crowd-navigation methods nonetheless optimize one fixed objective: hand-tuned social costs, a designed reward, or the average pedestrian of
+their training data~\citep{helbing1995social,vandenberg2011reciprocal,chen2019crowd,kretzschmar2016socially,mavrogiannis2023core}.
+Preference-based learning offers a direct route to individual users -- the user compares two behaviours and the robot infers what they
+want~\citep{christiano2017deep,sadigh2017active} -- but in robotics each comparison costs the user's attention, so a preference must be
+identified from a handful of answers, and the compared trajectories must be safe, plausible and different in ways the user cares about.
 
 Our key idea is to separate \emph{what} the robot can do from \emph{which} of those behaviours a particular user wants (Fig.~\ref{fig:architecture}).
 For the first, we learn a discrete codebook of human walking behaviours with a VQ-VAE~\citep{vandenoord2017neural} trained on pedestrian
-trajectories. Decoding the codebook in a given situation yields a small set of candidate paths that are human-like by construction and
-differ in style -- passing left or right, ahead or behind, slowing down or keeping pace -- and a safety filter removes the ones that come too
-close to anyone. For the second, we describe each safe candidate by five interpretable style features and model the user's preference as a
-linear utility over them, learned with a Bayesian Bradley--Terry model~\citep{bradley1952rank} from A/B answers. Because the robot only
-executes one path per situation after querying, we evaluate simple regret in situations the user was never asked about, and choose each
-question from the posterior, by the expected utility of the best option (EUBO)~\citep{astudillo2023qeubo}.
+trajectories; decoded in a situation, it yields a few human-like candidate paths that differ in style, and a safety filter removes those
+that come too close to anyone. For the second, we describe each safe candidate by five interpretable style features and learn a linear
+utility over them with a Bayesian Bradley--Terry model~\citep{bradley1952rank} from A/B answers, choosing each question from the posterior
+by the expected utility of the best option (EUBO)~\citep{astudillo2023qeubo}. We evaluate simple regret in situations the user was never
+asked about.
 
-On held-out situations from Grand Central and ETH/UCY with simulated users whose preferences are spread around zero, no user-independent
-choice -- the most human-like safe path, or a preference learned from other users -- does better than a random safe path (normalized
-simple regret 0.45--0.51 vs 0.49), by construction of these users. Five EUBO queries reduce it to 0.09--0.12, below random questions in all four settings and an active-query baseline in three, and as
-low as information-gain and knowledge-gradient queries, also for noisy and nonlinear simulated users. When users share a preference
-(84--98\% prefer human-like paths), a preference learned from other users becomes a strong baseline (0.11--0.24), and five queries still
-lower the regret below it by 0.04--0.16. Given the same questions, Direct Preference Optimization~\citep{rafailov2023direct} and the
-Bradley--Terry posterior perform alike, but DPO has no posterior with which to choose its questions. The candidate set matters as well. We started by replacing the user-independent scoring function of a
-flow-matching crowd-navigation planner, Crowd-FM~\citep{singha2026crowdfm}, with a learned preference: on shared Grand Central scenes this
-lowers union regret from 0.49 to 0.35 after five queries, but the planner's candidates cover a much narrower range of behaviours than the codebook,
-which bounds what any learned preference can achieve (0.11 with the codebook). Finally, in a closed-loop replay, following the learned preference keeps the
-user's step regret at 0.10--0.14 with no detectable change in collision rate, at the cost of a 2--4 point lower reach.
+With simulated users whose preferences are spread around zero, no user-independent choice -- the most human-like path or a preference
+learned from other users -- beats a random safe path on held-out Grand Central and ETH/UCY situations (normalized simple regret 0.45--0.51
+vs 0.49), by construction. Five EUBO queries reduce it to 0.09--0.12, below random questions in all four settings and an active-query
+baseline in three, and as low as information-gain and knowledge-gradient queries. When users share a preference (76--98\% prefer
+human-like paths), a preference learned from other users becomes a strong baseline (0.08--0.24), and five queries that start from it still
+lower the regret by 0.04--0.16. Given the same questions, Direct Preference Optimization~\citep{rafailov2023direct} performs like the
+Bradley--Terry posterior but has no posterior with which to choose them. The candidate set matters as well: the candidates of the
+flow-matching planner Crowd-FM~\citep{singha2026crowdfm}, which we reproduce, cover a much narrower range of behaviours than the codebook
+and leave 0.35 regret after five queries against 0.11. In a closed-loop replay, following the learned preference keeps the user's step
+regret at 0.10--0.14 with no detectable change in collision rate and a 2--4 point lower reach.
 
 \paragraph{Contributions.}
-The central contribution is a way to personalize how a crowd-navigation robot walks from a handful of A/B answers: a learned codebook
-supplies safe, human-like candidates that differ in style, and a Bayesian preference over interpretable style features, queried with
-EUBO, selects among them in situations the user was never asked about. Concretely:
 \begin{itemize}
-  \item A reproduction of Crowd-FM~\citep{singha2026crowdfm} with the authors' code, offline on Grand Central and in its closed-loop
-        benchmark, with an analysis of what failed and three critiques that motivate the rest of the paper (Sec.~\ref{sec:repro}).
-  \item A walking-behaviour codebook learned from pedestrian trajectories (a VQ-VAE; k-means on the same data does as well, a hand-made
-        lattice covers real paths worse), which turns a situation into a small set of diverse, human-like candidate paths that a
-        safety filter can check (Sec.~\ref{sec:candidates}).
-  \item A linear preference over five interpretable style features, learned with a Bayesian Bradley--Terry model from A/B answers,
-        with questions chosen from the posterior (EUBO; Sec.~\ref{sec:preference}).
-  \item A simple-regret evaluation protocol on held-out situations (Sec.~\ref{sec:regret}) and experiments on Grand Central and
-        ETH/UCY that compare query selection (including information gain, a knowledge gradient, users outside the model and users who share a
-        preference), a DPO estimator, codebooks and a flow-matching candidate generator, and closed-loop execution
-        (Sec.~\ref{sec:experiments}).
+  \item A walking-behaviour codebook learned from pedestrian trajectories (a VQ-VAE; k-means does as well, a hand-made lattice covers
+        real paths worse) that turns a situation into a few diverse, human-like candidates for a safety filter (Sec.~\ref{sec:candidates}).
+  \item A Bayesian Bradley--Terry preference over five interpretable style features, with questions chosen from the posterior
+        (Sec.~\ref{sec:preference}), evaluated by simple regret on held-out situations (Sec.~\ref{sec:regret}).
+  \item Experiments on Grand Central and ETH/UCY comparing query rules, users outside the model and users who share a preference, a
+        DPO estimator, codebooks, a flow-matching candidate generator and closed-loop execution (Sec.~\ref{sec:experiments}).
+  \item A reproduction of Crowd-FM~\citep{singha2026crowdfm} with the authors' code, whose candidates motivate our design, and a
+        reproducibility package for its closed-loop benchmark: five fixes and a restartable harness, released with our
+        code\footnote{Code, results and the reproduction harness: \url{https://github.com/dlwn0914-prog/SocialNav}}
+        (Sec.~\ref{sec:repro}, Appendix~\ref{app:repro}).
 \end{itemize}

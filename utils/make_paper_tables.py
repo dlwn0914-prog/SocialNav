@@ -27,7 +27,7 @@ import numpy as np
 SETTINGS = [("gc_gauss", "GC", "dense"), ("gc_sparse", "GC", "sparse"),
             ("eth_gauss", "ETH/UCY", "dense"), ("eth_sparse", "ETH/UCY", "sparse")]
 METHODS = [("Random", "BT + random queries"), ("ActiveQuery", "BT + active query (AQ)~\\citep{padurean2025useralign}"),
-           ("InfoGain", "BT + information gain~\\citep{sadigh2017active}"), ("DPO", "DPO~\\citep{rafailov2023direct} + random queries"), ("DPO-EUBO", "DPO + EUBO queries"), ("EUBO", "BT + EUBO (Ours)")]
+           ("InfoGain", "BT + information gain~\\citep{biyik2019asking}"), ("DPO", "DPO~\\citep{rafailov2023direct} + random queries"), ("DPO-EUBO", "DPO + EUBO queries"), ("EUBO", "BT + EUBO (Ours)")]
 COL = {"agreement": 0, "answer_acc": 1, "regret": 2}
 
 
@@ -44,7 +44,8 @@ def diff_cell(v):
     return f"{f(m)}{dag} \\scriptsize{{[{f(lo)}, {f(hi)}]}}"
 
 
-def benchmark_table(res, metric, rng, lower_better):
+def benchmark_table(res, metric, rng, lower_better, split_diffs=False):
+    """split_diffs: return (main tabular, tabular of the paired-difference rows) instead of one tabular."""
     best = min if lower_better else max
     head = ("\\begin{tabular}{lcccc}\n\\toprule\n & \\multicolumn{2}{c}{Grand Central} & \\multicolumn{2}{c}{ETH/UCY} \\\\\n"
             "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}\nMethod & dense $\\theta^*$ & sparse $\\theta^*$ & dense $\\theta^*$ & sparse $\\theta^*$ \\\\\n\\midrule\n")
@@ -63,6 +64,7 @@ def benchmark_table(res, metric, rng, lower_better):
             cells.append(("\\textbf{" + cell + "}" if v5 == top else cell) + f" \\scriptsize{{({v20:.3f})}}")
         lines.append(label + " & " + " & ".join(cells) + " \\\\")
     lines.append("Oracle $\\theta^*$ & " + " & ".join(f"{res[s]['rows']['oracle theta*'][metric][0]:.3f}" for s, _, _ in SETTINGS) + " \\\\")
+    n_main = len(lines)
     lines.append("\\midrule")
     for other, label in [("Random", "EUBO $-$ Random"), ("ActiveQuery", "EUBO $-$ AQ"), ("InfoGain", "EUBO $-$ InfoGain"),
                          ("DPO", "EUBO $-$ DPO")]:
@@ -72,7 +74,10 @@ def benchmark_table(res, metric, rng, lower_better):
             d = np.array(P["EUBO"]["5"])[:, COL[metric]] - np.array(P[other]["5"])[:, COL[metric]]
             cells.append(diff_cell(boot(d, rng)))
         lines.append(label + " (5 q) & " + " & ".join(cells) + " \\\\")
-    return head + "\n".join(lines) + "\n\\bottomrule\n\\end{tabular}\n"
+    tail = "\n\\bottomrule\n\\end{tabular}\n"
+    if split_diffs:
+        return head + "\n".join(lines[:n_main]) + tail, head + "\n".join(lines[n_main + 1:]) + tail
+    return head + "\n".join(lines) + tail
 
 
 def main():
@@ -91,12 +96,18 @@ def main():
 
     res = {s: json.load(open(f"{args.dpo_dir}/{s}.json")) for s, _, _ in SETTINGS}
     n_users = res["gc_gauss"]["args"]["n_users"]
+    main_tab, diff_tab = benchmark_table(res, "regret", rng, True, split_diffs=True)
     open(f"{args.out_dir}/regret.tex", "w").write(
         src(f"{args.dpo_dir}/{{gc,eth}}_{{gauss,sparse}}.json") +
         "\\begin{table}[t]\n\\centering\n\\caption{Simple regret $\\mathrm{SR}_n$ (Eq.~\\ref{eq:sr}, lower is better) on held-out situations "
-        f"after 5 queries (20 in parentheses). Synthetic users ({n_users} per setting); paired differences after 5 queries with 95\\% "
-        "bootstrap CI over users; $^\\dagger$: CI excludes 0. BT: Bayesian Bradley--Terry (Laplace).}\n\\label{tab:regret}\n"
-        "\\setlength{\\tabcolsep}{3pt}\n\\resizebox{\\linewidth}{!}{%\n" + benchmark_table(res, "regret", rng, True) + "}\n\\end{table}\n")
+        f"after 5 queries (20 in parentheses). Synthetic users ({n_users} per setting); paired differences with 95\\% bootstrap CIs in "
+        "Appendix, Table~\\ref{tab:regret_diff}. BT: Bayesian Bradley--Terry (Laplace).}\n\\label{tab:regret}\n"
+        "\\setlength{\\tabcolsep}{3pt}\n\\resizebox{\\linewidth}{!}{%\n" + main_tab + "}\n\\end{table}\n")
+    open(f"{args.out_dir}/regret_diff.tex", "w").write(
+        src(f"{args.dpo_dir}/{{gc,eth}}_{{gauss,sparse}}.json") +
+        "\\begin{table}[h]\n\\centering\n\\caption{Paired differences of simple regret after 5 queries (runs of Table~\\ref{tab:regret}), "
+        "with 95\\% bootstrap CI over users; $^\\dagger$: CI excludes 0.}\n\\label{tab:regret_diff}\n"
+        "\\setlength{\\tabcolsep}{3pt}\n\\resizebox{\\linewidth}{!}{%\n" + diff_tab + "}\n\\end{table}\n")
     open(f"{args.out_dir}/agreement.tex", "w").write(
         src(f"{args.dpo_dir}/{{gc,eth}}_{{gauss,sparse}}.json") +
         "\\begin{table}[h]\n\\centering\n\\caption{Held-out pairwise agreement with the user's preference (higher is better) after 5 queries "
@@ -129,7 +140,7 @@ def main():
         "$\\theta^*$, 200 users each; the main experiments use $\\beta=5$ and linear utilities). $\\beta$: answer noise (lower is noisier); "
         "random answers: each answer is a coin flip with probability 0.2; nonlinear: pairwise feature interactions with weight $w$ added to "
         "the true utility, so the oracle $\\theta^*$ no longer reaches 0. $^\\dagger$: EUBO's 95\\% CI over users is below Random, AQ and DPO.}\n"
-        "\\label{tab:robust}\n\\setlength{\\tabcolsep}{3pt}\n\\resizebox{\\linewidth}{!}{%\n"
+        "\\label{tab:robust}\n\\setlength{\\tabcolsep}{3pt}\n\\small\n\\resizebox{\\ifdim\\width>\\linewidth\\linewidth\\else\\width\\fi}{!}{%\n"
         "\\begin{tabular}{lccccccc}\n\\toprule\nUsers & Prior & Random & AQ & DPO & InfoGain & EUBO & Oracle $\\theta^*$ \\\\\n\\midrule\n"
         + "\n".join(l for l in lines if l) + "\n\\bottomrule\n\\end{tabular}\n}\n\\end{table}\n")
 
@@ -152,7 +163,7 @@ def main():
         "(seed 0: Table~\\ref{tab:regret}; seeds 1 and 2 draw new users and query/test situations, and on Grand Central also use a prior "
         f"network trained with another seed). EUBO's 95\\% CI is below Random in {counts['Random']}/12 runs, below DPO in {counts['DPO']}/12, "
         f"below AQ in {counts['ActiveQuery']}/12 and below InfoGain in {counts['InfoGain']}/12.}}\n\\label{{tab:seeds}}\n"
-        "\\setlength{\\tabcolsep}{3pt}\n\\resizebox{\\linewidth}{!}{%\n\\begin{tabular}{lcccc}\n\\toprule\n"
+        "\\setlength{\\tabcolsep}{3pt}\n\\small\n\\resizebox{\\ifdim\\width>\\linewidth\\linewidth\\else\\width\\fi}{!}{%\n\\begin{tabular}{lcccc}\n\\toprule\n"
         " & \\multicolumn{2}{c}{Grand Central} & \\multicolumn{2}{c}{ETH/UCY} \\\\\nMethod & dense $\\theta^*$ & sparse $\\theta^*$ & dense $\\theta^*$ & sparse $\\theta^*$ \\\\\n\\midrule\n"
         + "\n".join(lines) + "\n\\bottomrule\n\\end{tabular}\n}\n\\end{table}\n")
     print("seed counts", counts)

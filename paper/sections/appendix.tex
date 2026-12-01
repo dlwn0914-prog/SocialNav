@@ -21,6 +21,12 @@ Safe candidates per situation (median) & 10 of 16 & 7 of 16 \\
 \end{tabular}
 \end{table}
 
+\subsection{Paired differences of Table~\ref{tab:regret}}
+\input{tables/regret_diff}
+
+\subsection{Closed-loop replay}
+\input{tables/closed_loop}
+
 \subsection{Pairwise agreement}
 \input{tables/agreement}
 
@@ -33,8 +39,45 @@ Safe candidates per situation (median) & 10 of 16 & 7 of 16 \\
 \subsection{Users who share a preference}
 \input{tables/shared}
 
+\clearpage
 \subsection{Query rules, two-way bootstrap and codebooks}
 \input{tables/review}
+\input{tables/codebook}
+
+\subsection{Crowd-FM closed-loop reproduction}
+\label{app:repro}
+% Source: repro_crowdfm/results/freiburg_35_full.csv, repro_crowdfm/analyze.py
+Setup: the authors' code and checkpoints (Smart-Wheelchair-RRC/crowd-fm at commit 7313e2d), ROS Noetic, Gazebo and pedsim in a container,
+Freiburg map with 35 agents, the full configuration (scoring function, PRIEST refinement and cost guidance). Our harness
+(\texttt{repro\_crowdfm/}) differs from the released one in being restartable, in a 150\,s timeout per run, and in logging simulation time
+and the closest pedestrian. Before the benchmark ran we had to fix: (i) the Kobuki Gazebo plugin was missing, so the robot published no
+odometry (built separately); (ii) AMCL's pose became NaN after each respawn (an initial pose is now published every run); (iii) waits on
+simulation time never returned once Gazebo stopped (now wall-clock waits); (iv) the planner crashed when the simulation clock was reset
+between runs (now restarted per run); (v) the planner's goal-reached signal was not the one the harness checked, so a robot waiting at its
+goal and hit by a pedestrian counted as a collision (both signals are now checked).
+
+\begin{table}[h]
+\centering
+\caption{Crowd-FM closed loop, Freiburg, 35 agents. Means over successful runs; 95\% Wilson interval for the success rate.
+Time: wall-clock (as in the paper) and simulation time; Gazebo ran at about 0.75$\times$ real time.}
+\label{tab:repro}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+ & runs & success & path length [m] & time [s] & speed [m/s] \\
+\midrule
+Crowd-FM paper & 15 & 0.80 & 14.12 & 28.7 & 0.66 \\
+Our reproduction & 4 & 0.50 \scriptsize{[0.15, 0.85]} & 16.09 & 30.9 (sim.\ 21.5) & 0.73 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both failures were bumper collisions about 7\,m into the run, while the nearest pedestrian was 0.43--0.48\,m away, farther than in a
+successful smoke-test run (0.31\,m); we could not determine whether the bumper touched a pedestrian, a static obstacle, or fired
+spuriously. The remaining 11 runs, and the Cumberland and cost-function configurations, could not be completed because the simulation
+environment became unavailable.
+For future reproductions we note three properties of the benchmark that affect comparability: time is measured in wall-clock seconds, so
+it depends on the simulator's speed; collisions are counted from the robot's bumper only; and runs have no timeout.
 
 \subsection{ETH/UCY destination horizon}
 \label{app:eth_dest}

@@ -22,41 +22,63 @@ DS = [("gc", "GC"), ("eth", "ETH/UCY")]
 
 TXT = {
     "en": {
-        "shared_cap": "Users with a shared component. Dense users as in Table~\\ref{tab:regret} (symmetric, population mean 0) and users "
-                      "$\\theta^\\ast \\propto \\mathcal{N}(m\\,e_{\\text{human}}, I)$ with $m=1$ ($m=2$), of whom 84\\% (98\\%) prefer the more "
-                      "human-like path. Shared $\\hat\\theta$: Bradley--Terry fit on the other 199 users' answers (one random question in each of "
-                      "their 10 query situations), the same for every user. EUBO-shared: EUBO with the shared $\\hat\\theta$ as prior mean. "
-                      "Simple regret on held-out situations; paired differences with 95\\% bootstrap CI over users; $^\\dagger$: CI excludes 0.",
-        "users": "Users", "sym": "symmetric", "row_prior": "human prior", "row_pop": "population mean $\\theta^\\ast$ (oracle)",
-        "row_shared": "shared $\\hat\\theta$ (other users)", "row_eubo": "EUBO, 5 q", "row_eubos": "EUBO-shared, 5 q",
-        "row_d1": "EUBO-shared, 5 q $-$ shared $\\hat\\theta$", "row_d2": "EUBO-shared $-$ EUBO, 5 q",
-        "review_cap": "Query rules, bootstrap and codebooks. (a) Knowledge-gradient queries (KG) against EUBO and InfoGain, paired regret differences "
-                      "with 95\\% bootstrap CI over users. (b) EUBO $-$ Random at five queries with users only resampled and with users and "
-                      "test pedestrians resampled (two-way). (c) Codebooks on the same pipeline (k-means: on the training deviations; lattice: smooth lateral offsets of $\\pm$0.67 and $\\pm$2\\,m times along-track offsets of $-$2.4, $-$1.2, 0 and +1.2\\,m at 4.8\\,s): ADE of the nearest code to held-out paths "
-                      "(coverage), ADE of the prior's top code, safe candidates per situation, and simple regret (dense users) within each "
-                      "codebook's own safe set, which is not comparable across codebooks.",
-        "kg": "(a) Query rule", "boot": "(b) Bootstrap", "cb": "(c) Codebook",
-        "cb_cols": "codebook & coverage ADE & prior ADE & safe & prior & Random 5 q & EUBO 5 q",
+        "shared_cap": "Users who share a preference. Symmetric: dense users of Table~\\ref{tab:regret} (population mean 0). Human: "
+                      "$\\theta^\\ast \\propto \\mathcal{N}(m\\,e_{\\text{human}}, I)$, of whom 84\\% ($m=1$) or 98\\% ($m=2$) prefer the more "
+                      "human-like path. Human + detour: mean of length $m$ along $(e_{\\text{human}} - e_{\\text{detour}})/\\sqrt2$, so that 76\\% "
+                      "($m=1$) or 92\\% ($m=2$) prefer human-like paths and, independently, small detours. Shared $\\hat\\theta$: Bradley--Terry "
+                      "fit on the other 199 users' answers (one random question in each of their 10 query situations). EUBO-shared: EUBO with "
+                      "the shared $\\hat\\theta$ as prior mean. Simple regret on held-out situations after five queries; paired differences "
+                      "with 95\\% bootstrap CI over users; $^\\dagger$: CI excludes 0.",
+        "shared_main_cap": "Users who share a preference (Grand Central; ETH/UCY in Appendix, Table~\\ref{tab:shared}). Symmetric: the "
+                           "dense users of Table~\\ref{tab:regret}. Human: $\\theta^\\ast \\propto \\mathcal{N}(m\\,e_{\\text{human}}, I)$; "
+                           "human + detour: the mean also favours small detours (share of users who prefer human-like paths in "
+                           "parentheses). Shared $\\hat\\theta$: fit on the other 199 users' answers; EUBO-shared starts each user's "
+                           "posterior at it. Simple regret on held-out situations; last column: EUBO-shared after five queries "
+                           "$-$ shared $\\hat\\theta$ (95\\% CI; $^\\dagger$: excludes 0).",
+        "pop": "Users", "sym": "symmetric", "hum": "human", "hd": "human + detour",
+        "c_prior": "prior", "c_shared": "shared $\\hat\\theta$", "c_pop": "pop.\\ mean $\\theta^\\ast$", "c_eubo": "EUBO", "c_eubos": "EUBO-shared",
+        "c_d1": "EUBO-shared $-$ shared", "c_d0": "EUBO $-$ shared", "c_d2": "EUBO-shared $-$ EUBO",
+        "review_cap": "Query rules and bootstrap. (a) Knowledge-gradient queries (KG) against EUBO and InfoGain, paired regret "
+                      "differences with 95\\% bootstrap CI over users. (b) EUBO $-$ Random at five queries with users only resampled and "
+                      "with users and test pedestrians resampled (two-way). $^\\dagger$: CI excludes 0.",
+        "cb_cap": "Codebooks on the same pipeline (k-means on the training deviations; lattice: smooth lateral offsets of $\\pm$0.67 and "
+                  "$\\pm$2\\,m times along-track offsets of $-$2.4, $-$1.2, 0 and +1.2\\,m at 4.8\\,s). Coverage: ADE of the nearest code to "
+                  "held-out paths; prior: ADE of the prior's top code; safe: median safe candidates per situation; simple regret (dense "
+                  "users) within each codebook's own safe set, which is not comparable across codebooks.",
+        "kg": "(a) Query rule", "boot": "(b) Bootstrap",
+        "cb_cols": "codebook & coverage ADE [m] & prior ADE [m] & safe & regret: prior & Random 5 q & EUBO 5 q",
         "user_boot": "users", "two_way": "two-way",
     },
     "ko": {
-        "shared_cap": "공통 성분이 있는 사용자. 밀집 사용자는 Table~\\ref{tab:regret}과 같고(대칭, 모집단 평균 0), "
-                      "$\\theta^\\ast \\propto \\mathcal{N}(m\\,e_{\\text{human}}, I)$ 사용자는 $m=1$($m=2$)일 때 84\\%(98\\%)가 더 사람 같은 "
-                      "경로를 선호한다. 공유 $\\hat\\theta$: 다른 사용자 199명의 답변(각자의 질문 상황 10개마다 무작위 질문 하나)에 적합한 "
-                      "Bradley--Terry, 모든 사용자에게 동일. EUBO-공유: 공유 $\\hat\\theta$를 사전분포 평균으로 쓰는 EUBO. 학습에 쓰지 않은 "
-                      "상황에서의 단순 regret, 쌍대 차이와 사용자에 대한 95\\% 부트스트랩 CI; $^\\dagger$: CI가 0을 포함하지 않음.",
-        "users": "사용자", "sym": "대칭", "row_prior": "인간 사전분포", "row_pop": "모집단 평균 $\\theta^\\ast$ (오라클)",
-        "row_shared": "공유 $\\hat\\theta$ (다른 사용자)", "row_eubo": "EUBO, 5 q", "row_eubos": "EUBO-공유, 5 q",
-        "row_d1": "EUBO-공유, 5 q $-$ 공유 $\\hat\\theta$", "row_d2": "EUBO-공유 $-$ EUBO, 5 q",
-        "review_cap": "질문 규칙, 부트스트랩, 코드북. (a) 지식 기울기 질문(KG)과 EUBO, InfoGain의 쌍대 regret 차이, 사용자에 대한 95\\% 부트스트랩 CI. "
+        "shared_cap": "선호를 공유하는 사용자. 대칭: Table~\\ref{tab:regret}의 밀집 사용자(모집단 평균 0). 인간: "
+                      "$\\theta^\\ast \\propto \\mathcal{N}(m\\,e_{\\text{human}}, I)$로, 84\\%($m=1$) 또는 98\\%($m=2$)가 더 인간과 유사한 경로를 "
+                      "선호한다. 인간 + 우회: 평균이 $(e_{\\text{human}} - e_{\\text{detour}})/\\sqrt2$ 방향으로 길이 $m$이어서 76\\%($m=1$) 또는 "
+                      "92\\%($m=2$)가 인간과 유사한 경로를, 그리고 독립적으로 작은 우회를 선호한다. 공유 $\\hat\\theta$: 다른 199명의 답변(각자의 "
+                      "질문 상황 10개마다 무작위 질문 하나)에 적합한 Bradley--Terry. EUBO-공유: 공유 $\\hat\\theta$를 사전분포 평균으로 쓰는 EUBO. "
+                      "다섯 질문 후 학습에 쓰지 않은 상황에서의 단순 regret; 쌍대 차이와 사용자에 대한 95\\% 부트스트랩 CI; $^\\dagger$: CI가 0을 배제.",
+        "shared_main_cap": "선호를 공유하는 사용자(Grand Central; ETH/UCY는 Appendix, Table~\\ref{tab:shared}). 대칭: Table~\\ref{tab:regret}의 "
+                           "밀집 사용자. 인간: $\\theta^\\ast \\propto \\mathcal{N}(m\\,e_{\\text{human}}, I)$; 인간 + 우회: 평균이 작은 우회도 "
+                           "선호한다(괄호: 인간과 유사한 경로를 선호하는 사용자 비율). 공유 $\\hat\\theta$: 다른 199명의 답변에 적합; EUBO-공유는 "
+                           "각 사용자의 사후분포를 그것에서 시작한다. 학습에 쓰지 않은 상황에서의 단순 regret; 마지막 열: 다섯 질문 후 EUBO-공유 "
+                           "$-$ 공유 $\\hat\\theta$(95\\% CI; $^\\dagger$: 0을 배제).",
+        "pop": "사용자", "sym": "대칭", "hum": "인간", "hd": "인간 + 우회",
+        "c_prior": "사전분포", "c_shared": "공유 $\\hat\\theta$", "c_pop": "모집단 평균 $\\theta^\\ast$", "c_eubo": "EUBO", "c_eubos": "EUBO-공유",
+        "c_d1": "EUBO-공유 $-$ 공유", "c_d0": "EUBO $-$ 공유", "c_d2": "EUBO-공유 $-$ EUBO",
+        "review_cap": "질문 규칙과 부트스트랩. (a) 지식 기울기 질문(KG)과 EUBO, InfoGain의 쌍대 regret 차이, 사용자에 대한 95\\% 부트스트랩 CI. "
                       "(b) 다섯 질문에서의 EUBO $-$ Random, 사용자만 재표집한 경우와 사용자와 테스트 보행자를 함께 재표집한 경우(이원). "
-                      "(c) 같은 파이프라인에서의 코드북(k-means: 학습 편차에 대해; 격자: 4.8\\,s에서 매끄러운 측방 오프셋 $\\pm$0.67, $\\pm$2\\,m와 진행 방향 오프셋 $-$2.4, $-$1.2, 0, +1.2\\,m의 조합): 학습에 쓰지 않은 경로에 대한 가장 가까운 코드의 ADE(커버리지), 사전분포 최상위 "
-                      "코드의 ADE, 상황당 안전 후보 수, 각 코드북 자신의 안전 집합 안에서의 단순 regret(밀집 사용자; 코드북 간 비교 불가).",
-        "kg": "(a) 질문 규칙", "boot": "(b) 부트스트랩", "cb": "(c) 코드북",
-        "cb_cols": "코드북 & 커버리지 ADE & 사전분포 ADE & 안전 & 사전분포 & Random 5 q & EUBO 5 q",
+                      "$^\\dagger$: CI가 0을 배제.",
+        "cb_cap": "같은 파이프라인에서의 코드북(k-means: 학습 편차에 대해; 격자: 4.8\\,s에서 매끄러운 측방 오프셋 $\\pm$0.67, $\\pm$2\\,m와 진행 방향 "
+                  "오프셋 $-$2.4, $-$1.2, 0, +1.2\\,m의 조합). 커버리지: 학습에 쓰지 않은 경로에 대한 가장 가까운 코드의 ADE; 사전분포: 사전분포 "
+                  "최상위 코드의 ADE; 안전: 상황당 안전 후보 수의 중앙값; 각 코드북 자신의 안전 집합 안에서의 단순 regret(밀집 사용자; 코드북 간 비교 불가).",
+        "kg": "(a) 질문 규칙", "boot": "(b) 부트스트랩",
+        "cb_cols": "코드북 & 커버리지 ADE [m] & 사전분포 ADE [m] & 안전 & regret: 사전분포 & Random 5 q & EUBO 5 q",
         "user_boot": "사용자", "two_way": "이원",
     },
 }
+
+# user populations: (file stem, kind, m, share preferring human-like paths)
+POPS = [("main_{ds}_gauss", "sym", None, None), ("shift1_{ds}", "hum", 1, 84), ("shift2_{ds}", "hum", 2, 98),
+        ("shiftHD1_{ds}", "hd", 1, 76), ("shiftHD2_{ds}", "hd", 2, 92)]
 
 
 def fmt_ci(x, dag=True):
@@ -74,28 +96,44 @@ def curve(d, m, q):
     return d["curves"][m][str(q)]["regret"][0]
 
 
+def _pop_label(t, kind, m, share):
+    return t[kind] if m is None else f"{t[kind]}, $m={m}$ ({share}\\%)"
+
+
 def shared_table(t):
-    cols = []
-    for ds, name in DS:
-        for tag, lab in [(f"main_{ds}_gauss", t["sym"]), (f"shift1_{ds}", "$m=1$"), (f"shift2_{ds}", "$m=2$")]:
-            cols.append((f"{R}/{tag}", f"{name}, {lab}"))
-    J = {p: json.load(open(p + ".json")) for p, _ in cols}
-    A = {p: analyze(p + ".npz", ["EUBO-shared-Shared", "EUBO-shared-EUBO"], [0, 5]) for p, _ in cols}
+    """Appendix: every dataset x user population, one row each."""
+    cols = ["c_prior", "c_shared", "c_pop", "c_eubo", "c_eubos", "c_d1", "c_d0", "c_d2"]
     lines = ["\\begin{table}[t]", "\\centering", f"\\caption{{{t['shared_cap']}}}", "\\label{tab:shared}",
              "\\setlength{\\tabcolsep}{3pt}", "\\resizebox{\\linewidth}{!}{%", "\\begin{tabular}{l" + "c" * len(cols) + "}",
-             "\\toprule", " & " + " & ".join(c for _, c in cols) + " \\\\", "\\midrule"]
-    rows = [(t["row_prior"], lambda p: f"{reg(J[p], 'human prior (argmax log p)'):.3f}"),
-            (t["row_pop"], lambda p: f"{reg(J[p], 'population mean theta*'):.3f}"),
-            (t["row_shared"], lambda p: f"{reg(J[p], SHARED_ROW):.3f}"),
-            (t["row_eubo"], lambda p: f"{curve(J[p], 'EUBO', 5):.3f}"),
-            (t["row_eubos"], lambda p: f"{curve(J[p], 'EUBO-shared', 5):.3f}")]
-    for lab, f in rows:
-        lines.append(lab + " & " + " & ".join(f(p) for p, _ in cols) + " \\\\")
-    lines.append("\\midrule")
-    # EUBO-shared after 5 q against the shared theta alone (0 q of EUBO-shared is the shared theta)
-    d1 = lambda p: fmt_ci(_pair(p + ".npz", "EUBO-shared", 5, "Shared", 0))  # noqa: E731
-    lines.append(t["row_d1"] + " & " + " & ".join(d1(p) for p, _ in cols) + " \\\\")
-    lines.append(t["row_d2"] + " & " + " & ".join(fmt_ci(A[p]["EUBO-shared - EUBO @5"]["user_boot"]) for p, _ in cols) + " \\\\")
+             "\\toprule", t["pop"] + " & " + " & ".join(t[c] for c in cols) + " \\\\", "\\midrule"]
+    for k, (ds, name) in enumerate(DS):
+        if k:
+            lines.append("\\midrule")
+        for stem, kind, m, share in POPS:
+            p = f"{R}/{stem.format(ds=ds)}"
+            J = json.load(open(p + ".json"))
+            vals = [f"{reg(J, 'human prior (argmax log p)'):.3f}", f"{reg(J, SHARED_ROW):.3f}", f"{reg(J, 'population mean theta*'):.3f}",
+                    f"{curve(J, 'EUBO', 5):.3f}", f"{curve(J, 'EUBO-shared', 5):.3f}",
+                    fmt_ci(_pair(p + ".npz", "EUBO-shared", 5, "Shared", 0)), fmt_ci(_pair(p + ".npz", "EUBO", 5, "Shared", 0)),
+                    fmt_ci(_pair(p + ".npz", "EUBO-shared", 5, "EUBO", 5))]
+            lines.append(f"{name}, {_pop_label(t, kind, m, share)} & " + " & ".join(vals) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}}", "\\end{table}"]
+    return "\n".join(lines)
+
+
+def shared_main_table(t):
+    """Main text: Grand Central only."""
+    cols = ["c_prior", "c_shared", "c_eubo", "c_eubos", "c_d1"]
+    lines = ["\\begin{table}[t]", "\\centering", f"\\caption{{{t['shared_main_cap']}}}", "\\label{tab:shared_main}",
+             "\\setlength{\\tabcolsep}{3pt}", "\\resizebox{\\linewidth}{!}{%", "\\begin{tabular}{l" + "c" * len(cols) + "}",
+             "\\toprule", t["pop"] + " & " + " & ".join(t[c] for c in cols[:2]) + " & " + t["c_eubo"] + ", 5 q & "
+             + t["c_eubos"] + ", 5 q & " + t["c_d1"] + " \\\\", "\\midrule"]
+    for stem, kind, m, share in POPS:
+        p = f"{R}/{stem.format(ds='gc')}"
+        J = json.load(open(p + ".json"))
+        lines.append(f"{_pop_label(t, kind, m, share)} & {reg(J, 'human prior (argmax log p)'):.3f} & {reg(J, SHARED_ROW):.3f} & "
+                     f"{curve(J, 'EUBO', 5):.3f} & {curve(J, 'EUBO-shared', 5):.3f} & "
+                     f"{fmt_ci(_pair(p + '.npz', 'EUBO-shared', 5, 'Shared', 0))} \\\\")
     lines += ["\\bottomrule", "\\end{tabular}}", "\\end{table}"]
     return "\n".join(lines)
 
@@ -123,8 +161,14 @@ def review_table(t):
     B = {s: analyze(f"{R}/main_{s}.npz", ["EUBO-Random"], [5]) for s, _ in sets}
     for k in ("user_boot", "two_way"):
         lines.append(f"EUBO $-$ Random, 5 q, {t[k]} & " + " & ".join(fmt_ci(B[s]["EUBO - Random @5"][k]) for s, _ in sets) + " \\\\")
-    lines += ["\\bottomrule", "\\end{tabular}}", "\\vspace{4pt}", "", "\\setlength{\\tabcolsep}{4pt}",
-              "\\resizebox{\\linewidth}{!}{%", "\\begin{tabular}{lcccccc}", "\\toprule", f"\\multicolumn{{7}}{{l}}{{{t['cb']}}} \\\\", t["cb_cols"] + " \\\\", "\\midrule"]
+    lines += ["\\bottomrule", "\\end{tabular}}", "\\end{table}"]
+    return "\n".join(lines)
+
+
+def codebook_table(t):
+    lines = ["\\begin{table}[t]", "\\centering", f"\\caption{{{t['cb_cap']}}}", "\\label{tab:codebook}",
+             "\\setlength{\\tabcolsep}{4pt}", "\\small", "\\resizebox{\\ifdim\\width>\\linewidth\\linewidth\\else\\width\\fi}{!}{%", "\\begin{tabular}{lcccccc}", "\\toprule",
+             t["cb_cols"] + " \\\\", "\\midrule"]
     cbs = [("GC", "VQ-VAE, $K=16$", "results/codebook/goalfix/gc_dest_s1.json", f"{R}/main_gc_gauss.json"),
            ("GC", "VQ-VAE, $K=8$", f"{R}/gc_vq8_dest_s1.json", f"{R}/cb_gc_vq8_gauss.json"),
            ("GC", "VQ-VAE, $K=32$", f"{R}/gc_vq32_dest_s1.json", f"{R}/cb_gc_vq32_gauss.json"),
@@ -154,7 +198,8 @@ def main():
     args = p.parse_args()
     t = TXT[args.lang]
     hdr = "% Generated by utils/make_review_tables.py from results/codebook/review/\n"
-    for name, body in [("shared", shared_table(t)), ("review", review_table(t))]:
+    for name, body in [("shared", shared_table(t)), ("shared_main", shared_main_table(t)), ("review", review_table(t)),
+                       ("codebook", codebook_table(t))]:
         path = os.path.join(args.out_dir, f"{name}.tex")
         open(path, "w").write(hdr + body + "\n")
         print(f"saved {path}")

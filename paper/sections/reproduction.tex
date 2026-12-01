@@ -1,33 +1,15 @@
-\section{Reproducing and critiquing Crowd-FM}
+\section{Reproducing Crowd-FM}
 \label{sec:repro}
-% Sources: crowd_fm_ws/repro (copied to repro_crowdfm/ in the code repository); results/freiburg_35_full.csv, analyze.py.
-We started from Crowd-FM~\citep{singha2026crowdfm}, a recent crowd-navigation planner that samples 20 paths with conditional flow
-matching, refines them with PRIEST~\citep{rastgar2024priest} and executes the one its learned scoring function rates closest to human
-demonstrations. We reproduced it in two ways with the authors' released code and checkpoints.
+% Sources: repro_crowdfm/ (harness, results/freiburg_35_full.csv, analyze.py); Appendix app:repro.
+We started from Crowd-FM~\citep{singha2026crowdfm}, which samples 20 paths with conditional flow matching, refines them with
+PRIEST~\citep{rastgar2024priest} and executes the one its learned scoring function rates closest to human demonstrations, and reproduced
+it with the authors' code and checkpoints. Offline, flow model, scorer and PRIEST ran unchanged on 900 Grand Central scenes (150 held-out
+people $\times$ 6 frames); these candidates and choices are compared in Q3. Its closed-loop Gazebo benchmark (Freiburg, 35 agents) needed
+five fixes before it ran; we completed 4 of 15 planned runs, 2 of which reached the goal (paper: 0.80 over 15 runs), too few to test the
+reported success rate (Appendix~\ref{app:repro}).
 
-\paragraph{Offline pipeline.} Flow model, scoring function and PRIEST run unchanged on 900 Grand Central scenes (150 held-out people
-$\times$ 6 frames), giving the candidates and the scorer's choice used in Sec.~\ref{sec:experiments} (Q3). This part reproduced without
-problems.
-
-\paragraph{Closed-loop benchmark.} We re-ran the paper's Gazebo/pedsim benchmark (Freiburg map, 35 agents, full configuration, ROS
-Noetic) with a harness that differs from the released one only in being restartable and logging more (timeout per run, simulation time,
-closest pedestrian). The released setup did not run as is; five problems had to be fixed first: (i) the Kobuki Gazebo plugin was
-missing, so the robot published no odometry; (ii) AMCL's pose became NaN after each respawn until an initial pose was published;
-(iii) waits on simulation time hung forever once Gazebo stopped (one run stalled for five days); (iv) the planner crashed when the
-simulation clock was reset between runs; (v) the planner's goal-reached signal was not the one the harness checked, so a robot waiting
-at its goal and hit by a pedestrian was logged as a collision. After these fixes, 2 of 4 runs reached the goal (success 0.50, 95\%
-Wilson interval [0.15, 0.85]; paper 0.80 over 15 runs), with path length 16.1\,m (paper 14.1\,m) and speed 0.73\,m/s (paper 0.66\,m/s).
-Both failures were bumper collisions about 7\,m into the run while the nearest pedestrian was 0.43--0.48\,m away, farther than in a
-successful smoke-test run (0.31\,m), so we could not tell a pedestrian contact from a static obstacle or a false bumper signal. The run then ended:
-the container was terminated by an operator error on our side, and a driver mismatch on the shared host prevented restarting any GPU
-container before the deadline. Four runs cannot confirm or refute the paper's success rate; what the attempt does show is that the
-benchmark is fragile to reproduce.
-
-\paragraph{Critique.} Three observations motivated this work. (1) The scorer chooses one path per scene for everyone. Against
-synthetic users whose preferences differ, its regret is 0.50, the level of a random safe pick (Table~\ref{tab:generator}): a
-user-independent choice cannot serve users who want different things. (2) The 20 refined samples are close to each other (median lateral
-spread 0.50\,m at 3\,s, against 2.55\,m for our codebook), so even an oracle choice among them leaves 0.29--0.32 union regret: the
-candidate set, not only the selector, limits personalization. (3) The benchmark measures time in wall-clock seconds, which depends on
-how fast Gazebo runs (0.75$\times$ real time on our machine), counts collisions with the robot's bumper only, has no timeout, and its
-harness kills every Gazebo server on the machine. We address (1) with a preference learned from a few questions (Sec.~\ref{sec:method})
-and (2) with a codebook of human walking behaviours, and we evaluate with simple regret on held-out situations (Sec.~\ref{sec:regret}).
+Two properties of the reproduced candidates shape our design. The scorer selects the same path for every user; against our synthetic
+users its regret is 0.50 (Table~\ref{tab:generator}), the value any user-independent choice obtains by construction when preferences are
+spread symmetrically, so it measures the absence of personalization, not the scorer's quality. And the 20 refined samples are close to
+each other (median lateral spread at 3\,s 0.50\,m vs 2.55\,m for our codebook), which bounds what any selector among them can achieve.
+We therefore generate candidates from a codebook of human walking behaviours and select with a preference learned from the user.

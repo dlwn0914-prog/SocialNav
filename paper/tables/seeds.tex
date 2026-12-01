@@ -4,7 +4,8 @@
 \caption{Simple regret after 5 queries, mean $\pm$ standard deviation over three replicates (seed 0: Table~\ref{tab:regret}; seeds 1 and 2 draw new users and query/test situations, and on Grand Central also use a prior network trained with another seed). EUBO's 95\% CI is below Random in 12/12 runs, below DPO in 12/12, below AQ in 10/12 and below InfoGain in 0/12.}
 \label{tab:seeds}
 \setlength{\tabcolsep}{3pt}
-\resizebox{\linewidth}{!}{%
+\small
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
 \begin{tabular}{lcccc}
 \toprule
  & \multicolumn{2}{c}{Grand Central} & \multicolumn{2}{c}{ETH/UCY} \\
