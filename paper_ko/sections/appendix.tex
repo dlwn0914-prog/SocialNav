@@ -1,5 +1,26 @@
 \section{추가 결과}
 
+\subsection{데이터}
+\begin{table}[h]
+\centering
+\caption{데이터. 샘플은 (보행자, 프레임) 쌍이며, 분할은 사람 단위이다. 사전분포: 목적지가 최소 12\,s(GC) 또는
+8\,s(ETH/UCY) 앞에 있는 샘플. 평가: 그러한 목적지, 예측된 충돌, 그리고 최소 네 개의 안전한 후보를 갖는 테스트 분할 상황.}
+\label{tab:data}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrr}
+\toprule
+ & Grand Central & ETH/UCY \\
+\midrule
+사람 수 (학습 / 검증 / 테스트)        & 9{,}519 / 1{,}189 / 1{,}339 & 880 / 109 / 109 \\
+샘플 수 (학습 / 검증 / 테스트)       & 223{,}603 / 27{,}368 / 34{,}734 & 13{,}851 / 1{,}803 / 1{,}570 \\
+사전분포 학습 샘플 수 (학습 / 검증) & 164{,}427 / 20{,}027 & 11{,}180 / 1{,}461 \\
+보행 속력 중앙값               & 1.15\,m/s & 0.91\,m/s \\
+평가 상황 수 (사람 수)     & 12{,}159 (1{,}047) & 590 (78) \\
+상황당 안전한 후보 수 (중앙값) & 16개 중 10개 & 16개 중 7개 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{쌍별 일치도}
 \input{tables/agreement}
 
@@ -8,6 +29,12 @@
 
 \subsection{추정기 모델 밖의 사용자}
 \input{tables/robust}
+
+\subsection{선호를 공유하는 사용자}
+\input{tables/shared}
+
+\subsection{질문 규칙, 이원 부트스트랩, 코드북}
+\input{tables/review}
 
 \subsection{ETH/UCY 목적지 시간 범위}
 \label{app:eth_dest}

@@ -4,19 +4,23 @@
 \paragraph{Synthetic users.} All quantitative results use synthetic users whose answers follow the same Bradley--Terry model the
 estimator assumes, which favours model-based estimators; Table~\ref{tab:robust} relaxes the answer model and the linearity, but those
 users are still simulated; whether real people's walking-style preferences are linear in these features,
-stable, and different from each other is for a user study to show. Such a study should hold out each participant's later answers and
+stable, and different from each other is for a user study to show; Table~\ref{tab:shared} only shows that the gain shrinks, but
+remains, as simulated people become more alike. Such a study should hold out each participant's later answers and
 compare a personal $\hat\theta$ with one shared across participants; by our power simulation (eight held-out answers per person) it
 needs about 20 participants to separate the two when people differ moderately, and no feasible number suffices if people are nearly alike.
 
-\paragraph{One codebook per dataset.} Replicates vary the users, the situations and (on Grand Central) the prior network, but
-each dataset uses a single trained VQ-VAE; the effect of the codebook's training seed and size $K$ is not measured.
+\paragraph{Codebook and data split.} Replicates vary the users, the situations and (on Grand Central) the prior network, and the
+codebook ablation varies the codebook type and size, but each VQ-VAE is trained once, so the effect of its training seed is not measured.
+ETH/UCY pools its five scenes and splits by person rather than leaving one scene out, and no codebook is transferred across datasets.
 
 \paragraph{Linear features.} The five features are hand-designed and evaluated at one conflict person; group-related preferences
 (cutting through a queue or a conversation) need further features.
 
 \paragraph{Closed loop.} Pedestrians are replayed and do not react to the robot; perception is perfect; the robot is a point with no
 dynamics. Robot-caused collisions on GC stay above the recorded pedestrian's for every policy, including the oracle, because the safety
-filter relies on constant-velocity prediction. A learned or uncertainty-aware predictor and reactive pedestrians are future work.
+filter relies on constant-velocity prediction; the 0.4\,m threshold also flags a third of the recorded pedestrians' own episodes, and we
+do not report distributions of the minimum distance. A learned or uncertainty-aware predictor and reactive pedestrians are future work.
 
-\paragraph{Generator comparison.} The flow-matching candidates were available on 900 GC scenes only (3\,s horizon, people in the planner's
-window), so the comparison uses that horizon, those people and four features.
+\paragraph{Generator comparison.} The flow-matching candidates were generated on 900 GC scenes only (3\,s horizon, people in the planner's
+window), so the comparison uses that horizon, those people and four features. Without the \emph{human} feature a less typical candidate
+is not penalized, so the comparison measures how well each set covers the users' style preferences, not how natural the paths are.

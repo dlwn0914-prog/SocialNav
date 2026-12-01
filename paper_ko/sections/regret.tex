@@ -31,8 +31,10 @@ Sec.~\ref{sec:dpo})을 반환하고, Eq.~\eqref{eq:safe}의 안전한 후보 $\m
 \paragraph{왜 단순 regret인가.}
 질문은 사용자의 주의를 소모하지만 주행 효용은 소모하지 않으며, 중요한 것은 로봇이 그 이후에
 실행하는 경로이다. 따라서 목표는 질문에 걸친 누적 regret이 아니라 최선 팔 식별(best-arm identification; 단순 regret(simple regret))이다.
-EUBO~\citep{astudillo2023qeubo}는 잡음 없는 응답 하에서 바로 이 목표에 대해 한 스텝 베이즈 최적이며,
-이것이 EUBO를 사용하는 이유이다.
+EUBO~\citep{astudillo2023qeubo}는 잡음 없는 응답 하에서, 추천을 질문한 선택지들 중에서 할 때 단순 regret에 대해 한 스텝 베이즈 최적이다.
+여기서는 질문을 질문 상황에서 하고 경로는 다른 상황에서 고르므로 그 보장이 옮겨지지 않는다. 우리는 EUBO를 사후분포로 질문을 고르는
+저렴한 규칙으로 사용하며, Sec.~\ref{sec:experiments}에서 $\theta$를 목표로 하는 규칙(정보 이득) 및 다른 상황에서의 선택을 목표로 하는
+규칙(지식 기울기)과 비교한다.
 Fig.~\ref{fig:regret}은 질문 수 $n \in \{0,2,5,10,20\}$에 따른 $\mathrm{SR}_n$을 나타낸다.
 
 \paragraph{다른 곳에서 사용하는 변형.}

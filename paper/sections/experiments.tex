@@ -10,54 +10,56 @@ in closed loop cost reach or safety?
 Test situations are held-out pedestrians with a predicted conflict (someone passes within 1\,m in the next 8\,s at constant velocity)
 and at least four safe candidates: 12{,}159 on GC (destination $\ge$12\,s ahead) and 590 on ETH/UCY ($\ge$8\,s, because ETH/UCY tracks
 are short; Appendix~\ref{app:eth_dest}).
-Table~\ref{tab:data} gives the sizes. Grand Central is annotated every 0.8\,s; ETH/UCY (biwi\_eth, biwi\_hotel, students001,
+Table~\ref{tab:data} (Appendix) gives the sizes. Grand Central is annotated every 0.8\,s; ETH/UCY (biwi\_eth, biwi\_hotel, students001,
 students003, crowds\_zara01, crowds\_zara02) every 0.4\,s and is subsampled to 0.8\,s so that both codebooks see the same input.
-
-\begin{table}[t]
-\centering
-\caption{Data. Samples are (pedestrian, frame) pairs; the split is by person. Prior: samples whose destination is at least 12\,s (GC) or
-8\,s (ETH/UCY) ahead. Evaluation: test-split situations with that destination, a predicted conflict and at least four safe candidates.}
-\label{tab:data}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrr}
-\toprule
- & Grand Central & ETH/UCY \\
-\midrule
-People (train / val / test)        & 9{,}519 / 1{,}189 / 1{,}339 & 880 / 109 / 109 \\
-Samples (train / val / test)       & 223{,}603 / 27{,}368 / 34{,}734 & 13{,}851 / 1{,}803 / 1{,}570 \\
-Prior training samples (train / val) & 164{,}427 / 20{,}027 & 11{,}180 / 1{,}461 \\
-Median walking speed               & 1.15\,m/s & 0.91\,m/s \\
-Evaluation situations (people)     & 12{,}159 (1{,}047) & 590 (78) \\
-Safe candidates per situation (median) & 10 of 16 & 7 of 16 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 \paragraph{Users.} Real preferences are unknown, so we use synthetic users: $\theta^\ast \sim \mathcal{N}(0,I)$ normalized
 (\emph{dense}: every style matters) or Dirichlet(0.3) magnitudes with random signs (\emph{sparse}: one or two styles dominate),
-answering with $\beta=5$ (Sec.~\ref{sec:regret}). Per user, 10 query situations and 20 test situations are drawn without overlap;
-200 users per setting; 95\% bootstrap CIs over users.
+answering with $\beta=5$ (Sec.~\ref{sec:regret}); at this noise level 11--14\% of a user's answers to random pairs of safe candidates
+contradict their own $\theta^\ast$. Per user, 10 query situations and 20 test situations are drawn without overlap;
+200 users per setting; 95\% bootstrap CIs over users (resampling the test pedestrians as well, a two-way bootstrap, widens them
+slightly and changes one conclusion, noted below; Appendix, Table~\ref{tab:review}). Excluding the 10\% of (user, situation) pairs with
+the smallest utility range, where Eq.~\eqref{eq:regret} divides by a small number, or reporting the unnormalized regret leaves every
+five-query EUBO $-$ Random and EUBO $-$ DPO difference of Table~\ref{tab:regret} significant. The $q$-th question of a session is asked in query situation $q \bmod 10$, a fixed
+order shared by all methods (twenty questions visit each query situation twice); a query method only chooses the pair within that
+situation.
 
 \paragraph{Baselines.} \emph{Random}: uniformly random pairs. \emph{AQ}: a version-space active query that asks the current best
 against its strongest challenger~\citep{padurean2025useralign}. \emph{InfoGain}: the pair whose answer is most informative about
-$\theta$, i.e.\ with the largest mutual information between answer and $\theta$ under the posterior~\citep{sadigh2017active}, estimated from
-the same 512 posterior samples as EUBO. All three use the same Bradley--Terry estimator as EUBO. Choosing a question takes about 0.2\,ms
-with EUBO and 1\,ms with InfoGain for 16 candidates on one CPU core (AMD Ryzen 7 9700X), so neither delays an interactive session.
+$\theta$, i.e.\ with the largest mutual information between answer and $\theta$ under the posterior~\citep{biyik2019asking}, estimated from
+the same 512 posterior samples as EUBO. \emph{KG}: a knowledge gradient over situations~\citep{frazier2008knowledge}, which asks
+the pair whose answer most increases the expected utility of the recommended path, $\sum_a P(a)\,\frac{1}{|\mathcal{S}|}\sum_{s'}\max_k
+\mu_a^\top\phi(s',k)$, with $\mu_a$ the posterior mean after answer $a$ (Laplace update) and $s'$ ranging over the user's query
+situations as a stand-in for the unseen test situations. All four use the same Bradley--Terry estimator as EUBO. Choosing a question takes about 0.2\,ms
+with EUBO, 1\,ms with InfoGain and about 80\,ms with KG for 16 candidates on one CPU core (AMD Ryzen 7 9700X), so none delays an
+interactive session.
 
 \subsection{Q1: Which questions identify a user's preference fastest?}
 Table~\ref{tab:regret} and Fig.~\ref{fig:regret}. The human-data prior alone leaves a simple regret of 0.45--0.47, close to a random
-safe candidate (0.49): the most typical path is not what a given user prefers. Five EUBO queries reduce it to 0.09--0.12 and twenty to
+safe candidate (0.49). This is a consequence of the user model rather than a finding about the prior: when preferences are spread
+symmetrically around zero, as for our dense and sparse users, no user-independent choice does better than chance on average
+(a preference shared by the other users leaves 0.47--0.51; Table~\ref{tab:shared}). Users who share a preference are tested below. Five EUBO queries reduce it to 0.09--0.12 and twenty to
 0.03--0.07. With five queries EUBO has lower regret than random queries in all four settings ($-$0.037 to $-$0.061) and than AQ in three
 of four ($-$0.021 to $-$0.026; GC dense $-$0.016, n.s.). The gap closes with more queries (20 queries: Table~\ref{tab:regret}, parentheses).
 InfoGain, which targets $\theta$ rather than the best option, does as well as EUBO after five queries (EUBO $-$ InfoGain $-$0.006 to
-+0.001, no CI excludes 0) and slightly better after twenty (+0.005 to +0.016, CI excludes 0 in three of four settings).
-In our setting the gain therefore comes from choosing questions with the posterior; EUBO's simple-regret target gives no measurable
-advantage over learning $\theta$ itself at these budgets.
++0.001, no CI excludes 0) and slightly better after twenty (+0.005 to +0.016, CI excludes 0 in three of four settings, two of four with the two-way bootstrap).
+Targeting the choices in other situations directly does not change this picture: KG is within 0.010 of EUBO and of InfoGain after
+five queries in all four settings (no CI excludes 0) and within 0.013 after twenty (Appendix, Table~\ref{tab:review}).
+In our setting the gain therefore comes from choosing questions with the posterior at all; which posterior criterion is used matters
+little at these budgets, and EUBO's simple-regret guarantee, which assumes the path is chosen among the queried options, is not what
+makes it work.
 Pairwise agreement shows the same ordering (Appendix, Table~\ref{tab:agreement}). The ordering also holds over three replicates with
 new users and situations (and, on Grand Central, a second prior-network seed): EUBO's regret is below Random and DPO in all 12 runs, below
 AQ in 10, and tied with InfoGain (Appendix, Table~\ref{tab:seeds}).
 
 \input{tables/regret}
+
+\paragraph{Users who share a preference.}
+Table~\ref{tab:shared} (Appendix) draws users $\theta^\ast \propto \mathcal{N}(m\,e_{\text{human}}, I)$, of whom 84\% ($m=1$) or 98\% ($m=2$)
+prefer the more human-like path, and adds a \emph{shared} $\hat\theta$ fit on the other 199 users' answers and \emph{EUBO-shared}, which
+starts each user's posterior at it~\citep[cf.][]{hejna2022fewshot}. The prior and the shared $\hat\theta$ now leave 0.23--0.24 ($m=1$) and
+0.11 ($m=2$), yet five questions still lower the regret below the shared $\hat\theta$ by 0.15--0.16 and 0.04--0.06 (all CIs exclude 0).
+The shared prior helps by up to 0.022 at five questions when users are alike and is slightly worse after twenty (0.007--0.016). The gain
+is thus not an artefact of a population without a common preference, though it shrinks as people become more alike.
 
 \subsection{Q2: Does the estimator matter? Comparison with DPO}
 \label{sec:dpo}
@@ -74,20 +76,29 @@ With the same random questions, DPO and Bradley--Terry are close after five quer
 Given EUBO's questions, DPO comes within 0.011 of EUBO: most of the gain comes from choosing the questions, not from the estimator.
 
 \paragraph{Users outside the model.}
-The users above answer exactly as the estimator assumes. Table~\ref{tab:robust} (Appendix) changes the users on both datasets: noisier
-or more consistent answers ($\beta=1,2,10$), 20\% random answers, and true utilities with pairwise feature interactions, which no linear
-$\theta$ represents. After five queries EUBO's regret stays below Random, AQ and DPO (95\% CI) in 11 of 12 conditions; the exception is
-ETH/UCY with $\beta=10$, where all methods are within 0.013. Noisy answers raise every method's regret (EUBO 0.18--0.21 at $\beta=1$), and
-on ETH/UCY InfoGain is more robust to them than EUBO (by 0.017--0.032 at $\beta \le 2$ and with random answers). With interactions, every
-method approaches the floor set by the best linear $\theta$ (oracle 0.09--0.22).
+Table~\ref{tab:robust} (Appendix) uses users the estimator does not describe: $\beta=1,2,10$, 20\% random answers, and utilities with
+pairwise feature interactions. After five queries EUBO stays below Random, AQ and DPO (95\% CI) in 11 of 12 conditions (exception:
+ETH/UCY, $\beta=10$, all within 0.013); noise raises every method's regret (EUBO 0.18--0.21 at $\beta=1$), and on ETH/UCY InfoGain is more
+robust to it than EUBO (by 0.017--0.032).
 
 \subsection{Q3: Does the candidate generator matter?}
+\paragraph{Codebooks.} Decoded from the robot's speed alone, the codebook is a learned set of motion primitives. We replace the VQ-VAE
+by k-means on the same deviations or by a hand-made lattice of 16 smooth primitives~\citep[cf.][]{pivtoraiko2009lattice} (Appendix,
+Table~\ref{tab:review}). k-means covers held-out paths as well as the VQ-VAE (ADE of the nearest code 0.273 vs 0.277\,m on GC, 0.264 vs
+0.268\,m on ETH/UCY); the lattice covers them worse (0.357 / 0.360\,m) and its prior's top path is further from what people did. Preference
+learning works on all three (EUBO regret 0.08--0.11 after five queries within each set), and with $K=8$ or 32 VQ-VAE codes on GC, where
+coverage grows with $K$ (0.336, 0.277, 0.234\,m for $K=8, 16, 32$). What matters is that the candidates are learned
+from pedestrian data, not the VQ-VAE in particular.
+
+\paragraph{A flow-matching generator.}
 Table~\ref{tab:generator}. We compare the codebook with the candidates of a flow-matching crowd-navigation planner,
-Crowd-FM~\citep{singha2026crowdfm} (20 samples, refined by PRIEST~\citep{rastgar2024priest}), on the 900 GC scenes for which those candidates exist
-(150 people $\times$ 6 frames; 811 where both generators have $\ge$4 safe candidates). To make the comparison fair, both are evaluated on
+Crowd-FM~\citep{singha2026crowdfm} (20 samples, refined by PRIEST~\citep{rastgar2024priest}). We generated these candidates ourselves with the
+authors' released code and checkpoints (flow model, scoring function and PRIEST) on 900 GC scenes (150 held-out people $\times$ 6 frames;
+811 where both generators have $\ge$4 safe candidates); the number of scenes was limited by the planner's run time, not by selection. To make the comparison fair, both are evaluated on
 the planner's 3\,s horizon with the people it was given, the same safety filter, and the four features that both can compute
 (\emph{human} needs the codebook prior). Because regret normalized within each generator's own set rewards narrow sets, we report
-\emph{union regret}, normalized over both generators' safe candidates.
+\emph{union regret}, normalized over both generators' safe candidates; features are standardized over the safe candidates of both
+generators together.
 
 Codebook candidates span a wider range of behaviours (median lateral spread at 3\,s: 2.55\,m vs 0.50\,m). Even an oracle that knows
 $\theta^\ast$ cannot get the flow-matching candidates below 0.29--0.32 union regret, against 0.06--0.07 for the codebook. With five EUBO
@@ -107,8 +118,11 @@ by 0.14 (dense) / 0.12 (sparse), and swapping its candidates for the codebook lo
 Table~\ref{tab:closed_loop}. A held-out pedestrian is replaced by the robot, which re-plans every 0.8\,s from the codebook, executes
 the first step and must reach the pedestrian's final position; everyone else is replayed and does not react. When no candidate is safe
 at cruise speed the robot tries the same paths at half speed and then standing still; the straight final approach is checked the same way.
-Following the preference learned from five queries reduces the step regret from about 0.5 to 0.10--0.14 without a statistically significant change in
-collision rate; reach drops by 1.7--4.4 points (significant in two of four settings).
+Following the preference learned from five queries reduces the step regret from about 0.5 to 0.10--0.14 with no detectable change in
+collision rate, although the paired 95\% CIs ($-$0.15 to +0.08) do not exclude increases of up to 6--8 points; reach drops by 1.7--4.4
+points (significant in two of four settings). With replayed, non-reacting neighbours the 0.4\,m threshold also flags 31\% (GC) and 33\%
+(ETH/UCY) of the recorded pedestrians' own episodes, so collision rates are best read as the excess over them: +0.27 to +0.31 on GC and
++0.12 to +0.18 on ETH/UCY for every policy, including the oracle.
 Robot-caused collisions remain above the recorded pedestrian's on GC (0.41--0.45 vs 0.21) for every policy including the oracle;
 on ETH/UCY the safety-checked approach brings them close for the prior and five-query policies (0.25--0.28 vs 0.24). Most remaining GC collisions occur on steps where a
 candidate judged safe under constant-velocity prediction was followed, i.e.\ they come from the prediction model, not from the preference.

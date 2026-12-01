@@ -1,3 +1,7 @@
+> **Course project (fork).** This fork adds *Learning Individual Walking-Style Preferences for Crowd Navigation from a Few
+> Pairwise Queries*: code, results and manuscript are described in [PROJECT.md](PROJECT.md). The rest of this README is the
+> upstream SocialNav README.
+
 # [CVPR 2026] SocialNav: Training Human-Inspired Foundation Model for Socially-Aware Embodied Navigation
 
 <div align="center" style="margin: 1rem 0 1.1rem;">

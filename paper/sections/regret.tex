@@ -31,8 +31,11 @@ a uniformly random safe candidate gives $\mathrm{SR} \approx 0.5$.
 \paragraph{Why simple regret.}
 Queries cost the user's attention but no driving utility, and what matters is the path the robot
 executes afterwards. The objective is therefore best-arm identification (simple regret) rather
-than cumulative regret over the queries. EUBO~\citep{astudillo2023qeubo} is one-step Bayes-optimal
-for exactly this objective under noise-free answers, which motivates its use.
+than cumulative regret over the queries. EUBO~\citep{astudillo2023qeubo} is one-step Bayes-optimal for simple regret
+under noise-free answers when the recommendation is made among the queried options. Here the questions are asked in query situations
+and the path is chosen in other situations, so that guarantee does not transfer: we use EUBO as a cheap rule that chooses questions with
+the posterior, and Sec.~\ref{sec:experiments} compares it with rules that target $\theta$ (information gain) or the choices in other
+situations (a knowledge gradient).
 Fig.~\ref{fig:regret} plots $\mathrm{SR}_n$ against the number of queries $n \in \{0,2,5,10,20\}$.
 
 \paragraph{Variants used elsewhere.}

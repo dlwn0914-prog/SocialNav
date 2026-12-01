@@ -26,9 +26,15 @@ Direct Preference Optimization~\citep{rafailov2023direct}은 별도의 보상 �
 저차원 베이지안 모델과 질문(query) 선택이 결정적인 요인이 된다.
 
 \paragraph{로보틱스에서의 능동적 선호 질문.}
-\citet{sadigh2017active}는 선형 보상에 대한 정보를 최대화하는 궤적 비교를 선택한다.
-EUBO~\citep{astudillo2023qeubo}는 더 나은 선택지의 기대 효용을 최대화하는 쌍을 질문하며, 단순 regret(simple regret)에 대해 한 단계 베이즈
-최적이다. 우리의 목적은 질문 후 실행되는 하나의 경로이므로 이 방법을 채택한다.
+\citet{sadigh2017active}는 선형 보상의 가설 공간에서 가장 많은 부피를 제거하는 궤적 비교를 선택하고,
+\citet{biyik2019asking}는 답변과 보상 사이의 상호정보량을 최대화하여 답하기 쉬운 질문도 얻으며,
+\citet{wilde2020active}는 보상 가설들 사이의 regret이 가장 큰 쌍을 묻는다.
+EUBO~\citep{astudillo2023qeubo}는 더 나은 선택지의 기대 효용을 최대화하는 쌍을 질문하며, 추천을 질문 가능한 선택지들 중에서 할 때
+단순 regret(simple regret)에 대해 한 단계 베이즈 최적이다. 우리 설정에서는 질문을 어떤 상황들에서 하고 경로는 다른 상황들에서 고르므로
+이 보장은 그대로 적용되지 않는다. 우리는 EUBO를 사후분포를 쓰는 저렴한 규칙으로 사용하고, 정보 이득 및 답변이 다른 상황들에서의 선택을
+얼마나 개선하는지로 질문을 평가하는 지식 기울기(knowledge gradient) 규칙~\citep{frazier2008knowledge}과 비교한다.
+Few-shot 선호 학습~\citep{hejna2022fewshot}은 다른 사용자나 과제로 사전 학습하여 새 사용자가 더 적은 질문으로 충분하게 한다. 우리는 이에
+대응하여 사용자들 사이에서 공유된 선호를 각 새 사용자의 사전분포로 쓰는 방식을 시험한다.
 UserAlign~\citep{padurean2025useralign}은 소수의 쌍대 질문으로부터 추론 시점에 생성 모델을 개인화하며, 고정된 풀에서 응답을 고르는 문제를
 로지스틱 밴딧에서의 최선 팔 식별(best-arm identification)로 다룬다. 우리는 그 질문 규칙을 AQ 기준선으로 사용한다.
 

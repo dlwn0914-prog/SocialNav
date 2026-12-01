@@ -73,13 +73,25 @@ import json
 import numpy as np
 import torch
 
-from src.preference.traj_vqvae import TrajVQVAE
+from src.preference.traj_vqvae import load_codebook
 from utils.code_preference_benchmark import code_features
 from src.preference.dpo import DPOStrategy
+from src.preference.bayesian_query import EUBOStrategy, TransferKGStrategy, laplace_posterior
 from utils.person_transfer_benchmark import METHODS, boot
 from utils.train_code_prior import load_prior, situation
 
 FEATURES = ["side", "front", "yield", "detour", "human"]
+
+
+class _RandomOnPrior(EUBOStrategy):
+    """Random pairs, Bradley--Terry posterior with a given prior mean (the shared theta)."""
+
+    def __init__(self, rng, prior_mean):
+        super().__init__(rng=rng, prior_mean=prior_mean)
+
+    def select(self, feats):
+        i, j = self.rng.choice(len(feats), 2, replace=False)
+        return int(i), int(j)
 
 
 def style_features(paths, ppl, n_ppl, speed, dest, logp, dt=0.8):
@@ -122,9 +134,13 @@ def mirror_situation(x):
     return m
 
 
-def sample_theta(rng, n, kind):
-    th = rng.standard_normal((n, len(FEATURES))) if kind == "gauss" else \
+def sample_theta(rng, n, kind, mean=None):
+    """gauss / sparse: population mean 0 (every user-independent choice is as good as a random one on
+    average); shifted: N(mean, I), so users share a common component and a shared preference helps."""
+    th = rng.standard_normal((n, len(FEATURES))) if kind in ("gauss", "shifted") else \
         rng.dirichlet(0.3 * np.ones(len(FEATURES)), size=n) * rng.choice([-1, 1], size=(n, len(FEATURES)))
+    if kind == "shifted":
+        th = th + mean
     return th / np.linalg.norm(th, axis=1, keepdims=True)
 
 
@@ -137,7 +153,14 @@ def main():
     p.add_argument("--mirror", action="store_true", help="add the left-right reflected codes as candidates")
     p.add_argument("--query-pool", choices=["inter", "nointer", "all"], default="inter",
                    help="situations the questions come from (tests are always conflict situations)")
-    p.add_argument("--users", choices=["gauss", "sparse"], default="gauss")
+    p.add_argument("--users", choices=["gauss", "sparse", "shifted"], default="gauss")
+    p.add_argument("--user-mean", default="0,0,0,0,1",
+                   help="--users shifted: direction of the population mean of theta* (before normalization)")
+    p.add_argument("--user-shift", type=float, default=1.0, help="--users shifted: length of that mean")
+    p.add_argument("--shared", action="store_true",
+                   help="add the shared baselines: theta fit on the other users' answers (10 random questions "
+                        "each), the population mean of theta*, and EUBO / Random with the shared theta as prior mean")
+    p.add_argument("--dump", default=None, help="npz with per-(user, test situation) regrets for re-analysis")
     p.add_argument("--n-users", type=int, default=200)
     p.add_argument("--n-query-situations", type=int, default=10)
     p.add_argument("--n-test-situations", type=int, default=20)
@@ -158,9 +181,7 @@ def main():
     ck = torch.load(pa["ckpt"], weights_only=False)
     assert ck["args"].get("reference", "heading") == "heading", "candidates are built in the heading frame"
     d = dict(np.load(pa["data"]))
-    vq = TrajVQVAE(horizon=d["future"].shape[1], num_codes=ck["args"]["codes"], latent=ck["args"]["latent"])
-    vq.load_state_dict(ck["state_dict"])
-    vq.eval()
+    vq = load_codebook(ck, d["future"].shape[1])
     with torch.no_grad():
         code_dev = vq.decode_codes().numpy()
     K, H = code_dev.shape[:2]
@@ -193,7 +214,10 @@ def main():
           f"safe codes (clearance >= {args.clearance} m, progress >= {args.min_progress:g} x best); "
           f"safe codes median {np.median(safe[C].sum(1)):.0f}/{K}")
 
-    thetas = sample_theta(rng, args.n_users, args.users)
+    mean = args.user_shift * np.array([float(v) for v in args.user_mean.split(",")])
+    if args.users == "shifted":
+        mean = mean / max(np.linalg.norm(mean), 1e-12) * args.user_shift
+    thetas = sample_theta(rng, args.n_users, args.users, mean)
     nf = len(FEATURES)
     ia, ib = np.triu_indices(nf, 1)
     Ws = np.random.default_rng(args.seed + 11).normal(size=(args.n_users, len(ia)))  # own stream: thetas/users unchanged
@@ -233,7 +257,9 @@ def main():
             pairs[n] = np.triu_indices(n, 1)
         return pairs[n]
 
-    def evaluate(theta_hat, theta, test):
+    dump = {}
+
+    def evaluate(theta_hat, theta, test, tag=None):
         out = []
         for s in test:
             F = X[s][cand[s]]
@@ -251,6 +277,8 @@ def main():
                 acc = float(np.mean(np.where(right, p_true, 1 - p_true)))
                 k = int(np.argmax(v))
             out.append((agree, acc, (u.max() - u[k]) / max(np.ptp(u), 1e-9), ade_real[s, cand[s][k]]))
+            if tag is not None:  # raw loss u_max - u_pick and the range, for unnormalized / range-filtered regret
+                dump.setdefault(tag, []).append((u.max() - u[k], np.ptp(u)))
         return np.mean(out, axis=0)
 
     METRICS = ["agreement", "answer_acc", "regret", "ade_real"]
@@ -271,12 +299,15 @@ def main():
             if m.startswith("DPO"):
                 strat = DPOStrategy(sd[-1] * np.eye(len(FEATURES))[-1], "eubo" if m == "DPO-EUBO" else "random",
                                     beta=args.dpo_beta, steps=args.dpo_steps, rng=srng)
+            elif m == "KG":
+                strat = TransferKGStrategy(rng=srng)
+                strat.set_context([X[s][cand[s]] for s in qs])
             else:
                 strat = METHODS[m](srng)
             theta_hat = None
             for q in range(max(checkpoints) + 1):
                 if q in per:
-                    per[q].append(evaluate(theta_hat, th, te))
+                    per[q].append(evaluate(theta_hat, th, te, (m, q)))
                 if q == max(checkpoints):
                     break
                 s = qs[q % len(qs)]
@@ -297,8 +328,56 @@ def main():
         print(f"  {m}: agreement / answer acc after " + ", ".join(
             f"{c}: {curves[m][c]['agreement'][0]:.3f}/{curves[m][c]['answer_acc'][0]:.3f}" for c in checkpoints))
 
+    if args.shared:
+        # population data: every user answers one random question in each of their query situations
+        prng = np.random.default_rng(args.seed + 13)
+        pop = []
+        for th, (qs, _) in zip(thetas, users):
+            rows_u = []
+            for s in qs:
+                F = X[s][cand[s]]
+                i, j = prng.choice(len(F), 2, replace=False)
+                u = args.answer_scale * true_u(F, th)
+                p_i = 1 / (1 + np.exp(-(u[i] - u[j])))
+                if args.lapse:
+                    p_i = (1 - args.lapse) * p_i + args.lapse * 0.5
+                rows_u.append(F[i] - F[j] if prng.random() < p_i else F[j] - F[i])
+            pop.append(np.array(rows_u))
+        # leave-one-out: user ui's shared theta never sees ui's own answers
+        shared = [laplace_posterior(np.concatenate(pop[:ui] + pop[ui + 1:]), nf)[0] for ui in range(args.n_users)]
+        add("shared theta (other users' answers)", [evaluate(sh, th, te, ("Shared", 0)) for sh, th, (_, te) in zip(shared, thetas, users)])
+        add("population mean theta*", [evaluate(thetas.mean(0), th, te) for th, (_, te) in zip(thetas, users)])
+        for m, make in [("EUBO-shared", lambda r, m0: EUBOStrategy(rng=r, prior_mean=m0)),
+                        ("Random-shared", lambda r, m0: _RandomOnPrior(r, m0))]:
+            per = {c: [] for c in checkpoints}
+            for ui, (th, (qs, te)) in enumerate(zip(thetas, users)):
+                srng = np.random.default_rng(args.seed * 100003 + ui)
+                strat = make(srng, shared[ui])
+                theta_hat = strat.theta_hat
+                for q in range(max(checkpoints) + 1):
+                    if q in per:
+                        per[q].append(evaluate(theta_hat, th, te, (m, q)))
+                    if q == max(checkpoints):
+                        break
+                    s = qs[q % len(qs)]
+                    F = X[s][cand[s]]
+                    i, j = strat.select(F)
+                    u = args.answer_scale * true_u(F, th)
+                    p_i = 1 / (1 + np.exp(-(u[i] - u[j])))
+                    if args.lapse:
+                        p_i = (1 - args.lapse) * p_i + args.lapse * 0.5
+                    strat.update(F, i, j, i if srng.random() < p_i else j)
+                    theta_hat = strat.theta_hat
+            per = {c: np.asarray(v) for c, v in per.items()}
+            curves[m] = {c: {mm: boot(v[:, k], rng) for k, mm in enumerate(METRICS[:3])} for c, v in per.items()}
+            per_user[m] = per
+            add(f"{m} ({max(checkpoints)} queries)", per[max(checkpoints)])
+            print(f"  {m}: regret after " + ", ".join(f"{c}: {curves[m][c]['regret'][0]:.3f}" for c in checkpoints))
+
     paired = {}
-    for a, b in [("EUBO", "ActiveQuery"), ("EUBO", "Random"), ("EUBO", "InfoGain"), ("EUBO", "DPO"), ("EUBO", "DPO-EUBO"), ("DPO", "Random")]:
+    for a, b in [("EUBO", "ActiveQuery"), ("EUBO", "Random"), ("EUBO", "InfoGain"), ("EUBO", "DPO"), ("EUBO", "DPO-EUBO"), ("DPO", "Random"),
+                 ("EUBO-shared", "EUBO"), ("EUBO-shared", "Random-shared"), ("KG", "EUBO"), ("KG", "InfoGain"),
+                 ("KG", "Random")]:
         if a in per_user and b in per_user:
             paired[f"{a} - {b}"] = {str(c): {mm: boot(per_user[a][c][:, k] - per_user[b][c][:, k], rng)
                                              for k, mm in enumerate(METRICS[:3])} for c in checkpoints if c > 0}
@@ -315,7 +394,17 @@ def main():
            "rows": rows, "curves": {m: {str(c): v for c, v in cu.items()} for m, cu in curves.items()}, "paired": paired,
            "per_user": {m: {str(c): v.tolist() for c, v in pu.items()} for m, pu in per_user.items()}}
     out = args.out or args.prior.replace(".pt", "_style.json")
+    if args.shared:
+        res["shared_theta"] = [s.tolist() for s in shared]
+        res["population_mean"] = mean.tolist()
     json.dump(res, open(out, "w"), indent=1)
+    if args.dump:
+        pid = d["pid"][base][keep]
+        np.savez_compressed(args.dump, test=np.array([te for _, te in users]), pid=pid,
+                            scene=d["scene"][base][keep] if "scene" in d else np.zeros(S, int),
+                            **{f"{m}@{q}": np.array(v).reshape(args.n_users, args.n_test_situations, 2)
+                               for (m, q), v in dump.items()})
+        print(f"saved {args.dump}")
     print(f"saved {out}")
 
 

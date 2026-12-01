@@ -51,14 +51,17 @@ Each safe candidate is described by $\phi(s,k) \in \mathbb{R}^5$, none of which 
 \emph{side} ($\tanh$ of the lateral offset from the conflict person at closest approach),
 \emph{front} (crossing ahead of or behind them), \emph{yield} (mean speed relative to the current speed),
 \emph{detour} (largest deviation from the straight line to the destination) and \emph{human} ($\log p(\text{code}\mid s)$).
-Features are standardized over the safe candidates of the query situations.
+Each feature is standardized with one mean and standard deviation, pooled over the safe candidates of all users' query situations,
+and the same transform is applied to every situation, test situations included, so that a given $\theta$ means the same in every situation.
 
 \subsection{Preference learning and query selection}
 \label{sec:preference}
 The user's utility is $u(s,k) = \theta^\top \phi(s,k)$. Answers follow the Bradley--Terry model~\citep{bradley1952rank}
 $P(i \succ j \mid \theta) = \sigma(\theta^\top(\phi_i - \phi_j))$ with prior $\theta \sim \mathcal{N}(0, I)$; the posterior is
 approximated by a Laplace approximation (Newton's method for the MAP, inverse Hessian as covariance).
-Each query asks the pair maximizing the expected utility of the best option~\citep{astudillo2023qeubo},
+Each query asks the pair maximizing the expected utility of the best option (EUBO)~\citep{astudillo2023qeubo}, a cheap rule that uses
+the posterior (Sec.~\ref{sec:regret} discusses why its optimality guarantee does not transfer across situations, and
+Sec.~\ref{sec:experiments} compares it with alternatives),
 \begin{equation}
   (i,j) = \operatorname*{arg\,max}_{i \ne j} \; \mathbb{E}_{\theta \sim p(\theta \mid \mathcal{D})}\bigl[\max\{u_i, u_j\}\bigr],
 \end{equation}

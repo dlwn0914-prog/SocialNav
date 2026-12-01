@@ -27,9 +27,16 @@ a single user provides a handful of answers, and the learned preference only has
 situation, which makes a low-dimensional Bayesian model and the choice of questions the deciding factors.
 
 \paragraph{Active preference queries in robotics.}
-\citet{sadigh2017active} select trajectory comparisons that maximize information about a linear reward.
+\citet{sadigh2017active} select trajectory comparisons that remove the most volume of the hypothesis space of a linear reward,
+\citet{biyik2019asking} maximize the mutual information between the answer and the reward, which also yields questions that are easier
+to answer, and \citet{wilde2020active} ask the pair with the largest regret between reward hypotheses.
 EUBO~\citep{astudillo2023qeubo} asks the pair maximizing the expected utility of the better option and is one-step Bayes-optimal for
-simple regret; we adopt it because our objective is the one path executed after querying.
+simple regret when the recommendation is made among the options that can be queried. In our setting the questions are asked in one set
+of situations and the path is chosen in others, so this guarantee does not carry over; we use EUBO as a cheap posterior-based rule and
+compare it with information gain and with a knowledge-gradient rule~\citep{frazier2008knowledge} that scores a question by how much its
+answer improves the choices in other situations.
+Few-shot preference learning~\citep{hejna2022fewshot} pre-trains on other users or tasks so that a new user needs fewer queries; we test
+the analogous use of a preference shared across users as the prior of each new user.
 UserAlign~\citep{padurean2025useralign} personalizes a generative model at inference time from a few pairwise queries, treating
 the choice of a response from a fixed pool as best-arm identification in a logistic bandit; we use its query rule as the AQ baseline.
 

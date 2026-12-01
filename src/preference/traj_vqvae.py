@@ -84,3 +84,37 @@ class TrajVQVAE(nn.Module):
         loss_rec = F.mse_loss(rec / self.scale, dev / self.scale)
         loss_commit = F.mse_loss(z, q.detach())
         return rec, idx, loss_rec + self.beta * loss_commit, loss_rec
+
+
+class FixedCodebook(nn.Module):
+    """A codebook without an encoder, for the ablations of the VQ-VAE: K fixed deviations (k-means
+    centroids of the training deviations, or a hand-made lattice), assigned by nearest neighbour.
+    Same interface as TrajVQVAE where the prior and the benchmarks use it."""
+
+    def __init__(self, centroids):
+        super().__init__()
+        self.horizon = centroids.shape[1]
+        self.register_buffer("centroids", torch.as_tensor(centroids, dtype=torch.float32))
+
+    @property
+    def codebook(self):  # vq.codebook.assign(vq.encode(dev)) works unchanged
+        return self
+
+    def encode(self, dev):
+        return dev.flatten(1)
+
+    def assign(self, z):
+        return torch.cdist(z, self.centroids.flatten(1)).argmin(dim=1)
+
+    def decode_codes(self, idx=None):
+        return self.centroids if idx is None else self.centroids[idx]
+
+
+def load_codebook(ck, horizon):
+    """A checkpoint of utils/train_traj_vqvae.py or utils/fixed_codebook.py -> eval-mode module."""
+    if "centroids" in ck:
+        vq = FixedCodebook(ck["centroids"])
+    else:
+        vq = TrajVQVAE(horizon=horizon, num_codes=ck["args"]["codes"], latent=ck["args"]["latent"])
+        vq.load_state_dict(ck["state_dict"])
+    return vq.eval()

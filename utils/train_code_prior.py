@@ -31,7 +31,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from src.preference.traj_vqvae import TrajVQVAE, deviation
+from src.preference.traj_vqvae import deviation, load_codebook
 from utils.train_traj_vqvae import goal_frame
 
 
@@ -117,9 +117,7 @@ def main():
     a = ck["args"]
     ref = a.get("reference", "heading")
     d = dict(np.load(args.data))
-    vq = TrajVQVAE(horizon=d["future"].shape[1], num_codes=a["codes"], latent=a["latent"])
-    vq.load_state_dict(ck["state_dict"])
-    vq.eval()
+    vq = load_codebook(ck, d["future"].shape[1])
     far = d["dest_t"] >= args.min_dest_t
     tr, va = (d["split"] == 0) & far, (d["split"] == 1) & far
     K = a["codes"]

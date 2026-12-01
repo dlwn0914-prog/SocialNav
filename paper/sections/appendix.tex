@@ -1,5 +1,26 @@
 \section{Additional results}
 
+\subsection{Data}
+\begin{table}[h]
+\centering
+\caption{Data. Samples are (pedestrian, frame) pairs; the split is by person. Prior: samples whose destination is at least 12\,s (GC) or
+8\,s (ETH/UCY) ahead. Evaluation: test-split situations with that destination, a predicted conflict and at least four safe candidates.}
+\label{tab:data}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrr}
+\toprule
+ & Grand Central & ETH/UCY \\
+\midrule
+People (train / val / test)        & 9{,}519 / 1{,}189 / 1{,}339 & 880 / 109 / 109 \\
+Samples (train / val / test)       & 223{,}603 / 27{,}368 / 34{,}734 & 13{,}851 / 1{,}803 / 1{,}570 \\
+Prior training samples (train / val) & 164{,}427 / 20{,}027 & 11{,}180 / 1{,}461 \\
+Median walking speed               & 1.15\,m/s & 0.91\,m/s \\
+Evaluation situations (people)     & 12{,}159 (1{,}047) & 590 (78) \\
+Safe candidates per situation (median) & 10 of 16 & 7 of 16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Pairwise agreement}
 \input{tables/agreement}
 
@@ -8,6 +29,12 @@
 
 \subsection{Users outside the estimator's model}
 \input{tables/robust}
+
+\subsection{Users who share a preference}
+\input{tables/shared}
+
+\subsection{Query rules, two-way bootstrap and codebooks}
+\input{tables/review}
 
 \subsection{ETH/UCY destination horizon}
 \label{app:eth_dest}

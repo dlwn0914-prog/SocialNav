@@ -37,14 +37,16 @@ def _sigmoid(x):
     return 1.0 / (1.0 + np.exp(-x))
 
 
-def laplace_posterior(diff_feats, dim, prior_std=1.0, iters=50):
-    """diff_feats: (N, d) rows oriented winner - loser. Returns (theta_map, cov)."""
+def laplace_posterior(diff_feats, dim, prior_std=1.0, iters=50, prior_mean=None):
+    """diff_feats: (N, d) rows oriented winner - loser. Returns (theta_map, cov).
+    prior_mean: mean of the Gaussian prior (default 0), e.g. a preference shared by other users."""
     prior_prec = 1.0 / prior_std**2
-    theta = np.zeros(dim)
+    m0 = np.zeros(dim) if prior_mean is None else np.asarray(prior_mean, dtype=np.float64)
+    theta = m0.copy()
     X = np.asarray(diff_feats, dtype=np.float64).reshape(-1, dim)
     for _ in range(iters):
         p = _sigmoid(X @ theta)
-        grad = X.T @ (1 - p) - prior_prec * theta
+        grad = X.T @ (1 - p) - prior_prec * (theta - m0)
         H = (X * (p * (1 - p))[:, None]).T @ X + prior_prec * np.eye(dim)
         step = np.linalg.solve(H, grad)
         theta = theta + step
@@ -56,21 +58,23 @@ def laplace_posterior(diff_feats, dim, prior_std=1.0, iters=50):
 
 
 class _LaplaceBase:
-    def __init__(self, prior_std=1.0, rng=None):
+    def __init__(self, prior_std=1.0, rng=None, prior_mean=None):
         self.prior_std = prior_std
+        self.prior_mean = prior_mean
         self.rng = rng or np.random.default_rng()
         self.diff_feats = []
-        self.theta_hat = None
+        self.theta_hat = None if prior_mean is None else np.asarray(prior_mean, dtype=np.float64)
         self._cov = None
 
     def _posterior(self, dim):
         if self._cov is None:
-            return np.zeros(dim), self.prior_std**2 * np.eye(dim)
+            return (np.zeros(dim) if self.prior_mean is None else self.theta_hat), self.prior_std**2 * np.eye(dim)
         return self.theta_hat, self._cov
 
     def update(self, feats, i, j, winner):
         self.diff_feats.append(feats[i] - feats[j] if winner == i else feats[j] - feats[i])
-        self.theta_hat, self._cov = laplace_posterior(np.array(self.diff_feats), feats.shape[1], self.prior_std)
+        self.theta_hat, self._cov = laplace_posterior(np.array(self.diff_feats), feats.shape[1], self.prior_std,
+                                                      prior_mean=self.prior_mean)
 
     def best(self, feats):
         if self.theta_hat is None:
@@ -102,8 +106,8 @@ class TopTwoTSStrategy(_LaplaceBase):
 
 
 class EUBOStrategy(_LaplaceBase):
-    def __init__(self, prior_std=1.0, n_samples=512, rng=None):
-        super().__init__(prior_std, rng)
+    def __init__(self, prior_std=1.0, n_samples=512, rng=None, prior_mean=None):
+        super().__init__(prior_std, rng, prior_mean)
         self.n_samples = n_samples
 
     def select(self, feats):
@@ -122,8 +126,8 @@ def _entropy(p):
 
 
 class InfoGainStrategy(_LaplaceBase):
-    def __init__(self, prior_std=1.0, n_samples=512, rng=None):
-        super().__init__(prior_std, rng)
+    def __init__(self, prior_std=1.0, n_samples=512, rng=None, prior_mean=None):
+        super().__init__(prior_std, rng, prior_mean)
         self.n_samples = n_samples
 
     def select(self, feats):
@@ -135,3 +139,50 @@ class InfoGainStrategy(_LaplaceBase):
         mi = _entropy(p.mean(axis=1)) - _entropy(p).mean(axis=1)
         k = int(np.argmax(mi))
         return int(i[k]), int(j[k])
+
+
+class TransferKGStrategy(_LaplaceBase):
+    """Knowledge gradient over situations: ask the pair whose answer most improves the choice the robot
+    will make in OTHER situations. EUBO maximizes the expected utility of the better option of the asked
+    pair, i.e. it targets the best candidate of the query situation; at test time the robot chooses in
+    new situations, so the value of an answer is how much it changes those choices. With posterior mean
+    mu_a after answer a (Laplace update), the score of (i, j) is
+        sum_a P(a) * mean_{s' in context} max_k mu_a . phi(s', k),
+    the one-step Bayes-optimal question for the expected utility of the next recommendation, averaged
+    over the context situations (the user's query situations stand in for the unknown test ones).
+    P(a) is estimated from posterior samples; set_context() gives the situations."""
+
+    def __init__(self, prior_std=1.0, n_samples=512, rng=None, prior_mean=None):
+        super().__init__(prior_std, rng, prior_mean)
+        self.n_samples = n_samples
+        self.context = None
+
+    def set_context(self, feats_list):
+        self.context = [np.asarray(f, dtype=np.float64) for f in feats_list]
+
+    def _value(self, mu):
+        return np.mean([np.max(f @ mu) for f in self.context])
+
+    def select(self, feats):
+        feats = np.asarray(feats, dtype=np.float64)
+        dim = feats.shape[1]
+        mean, cov = self._posterior(dim)
+        draws = self.rng.multivariate_normal(mean, cov, size=self.n_samples)
+        ctx = self.context if self.context is not None else [feats]
+        stack = np.concatenate(ctx)  # all context candidates, scored at once per posterior mean
+        bounds = np.cumsum([0] + [len(f) for f in ctx])
+        prev = np.array(self.diff_feats).reshape(-1, dim)
+        ii, jj = np.triu_indices(len(feats), 1)
+        best, arg = -np.inf, (0, 1)
+        for i, j in zip(ii, jj):
+            d = feats[i] - feats[j]
+            p_i = float(_sigmoid(draws @ d).mean())
+            val = 0.0
+            for sign, p in ((1.0, p_i), (-1.0, 1 - p_i)):
+                mu, _ = laplace_posterior(np.vstack([prev, sign * d]), dim, self.prior_std, iters=8,
+                                          prior_mean=self.prior_mean)
+                s = stack @ mu
+                val += p * np.mean([s[a:b].max() for a, b in zip(bounds[:-1], bounds[1:])])
+            if val > best:
+                best, arg = val, (int(i), int(j))
+        return arg
