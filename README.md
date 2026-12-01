@@ -73,4 +73,4 @@ Q4 (closed loop; ETH/UCY: `--dataset eth --episode-splits 1,2 --starts-per-perso
 
 ---
 
-This repository is a fork of [SocialNav](https://github.com/AMAP-EAI/SocialNav); the upstream README is in [README_SocialNav.md](README_SocialNav.md). The project adds the files listed above and does not change the upstream model code.
+This repository is a fork of [SocialNav](https://github.com/AMAP-EAI/SocialNav); the upstream README is in [README_SocialNav.md](README_SocialNav.md). Apart from moving the upstream README there (unchanged), the project only adds files; no upstream file, including `transformers/`, is modified (checked with `git diff --diff-filter=MD b958f06 HEAD`).
